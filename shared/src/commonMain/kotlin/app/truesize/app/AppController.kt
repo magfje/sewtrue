@@ -133,7 +133,7 @@ data class UiState(
         caps != null && !usingSystemDialog -> caps.marginsFor(paper)
         else -> Margins.TYPICAL
     }
-    val printerDisplayName: String get() = if (usingSystemDialog) "your phone's print dialog" else selectedPrinter?.name ?: "your printer"
+    val printerDisplayName: String get() = if (usingSystemDialog) "the phone's print dialog" else selectedPrinter?.name ?: "your printer"
     val totalSheets: Int get() = pagePlans?.sumOf { it.sheets.size } ?: 0
 }
 
@@ -286,7 +286,7 @@ class AppController(private val services: PlatformServices, private val scope: C
             history.clear()
             if (!isPdf) {
                 val info = services.loader.imageInfo(bytes)
-                val dpiText = info.dpi?.takeIf { it in 50.0..2400.0 }?.let { it.toInt().toString() } ?: ""
+                val dpiText = info.dpi?.takeIf { it in 50.0..2400.0 }?.let { kotlin.math.round(it).toInt().toString() } ?: ""
                 _state.update {
                     it.copy(
                         doc = LoadedDoc(ref, bytes, true, emptyList(), info, null), source = null, pageSizes = emptyList(),
@@ -487,7 +487,7 @@ class AppController(private val services: PlatformServices, private val scope: C
                 val targets = PrintPlanner.calibrationTargets(!metricOnSheet)
                 val testCtx = TestContext(
                     printerId = if (s.usingSystemDialog) SYSTEM_PRINTER_ID else s.selectedPrinterId ?: "",
-                    printerName = s.printerDisplayName,
+                    printerName = if (s.usingSystemDialog) "Phone's print dialog" else s.printerDisplayName,
                     paper = paper, backend = s.backend, borderless = s.directPlan?.borderless ?: false,
                     correction = correction, calibrationSheet = s.useCalibrationSheet || source == null,
                 )

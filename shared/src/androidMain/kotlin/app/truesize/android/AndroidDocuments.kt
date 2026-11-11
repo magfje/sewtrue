@@ -102,8 +102,14 @@ class AndroidDocumentLoader(private val context: Context) : DocumentLoader {
 
     override suspend fun readBytes(ref: DocumentRef): ByteArray = withContext(Dispatchers.IO) {
         val uri = Uri.parse(ref.uri)
-        context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            ?: throw IllegalStateException("Couldn't open ${ref.name}")
+        try {
+            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: throw IllegalStateException("Couldn't open ${ref.name}")
+        } catch (e: SecurityException) {
+            throw IllegalStateException("We weren't allowed to open ${ref.name}. Try \"Pick your pattern\" and choose the file there.")
+        } catch (e: java.io.FileNotFoundException) {
+            throw IllegalStateException("${ref.name} couldn't be found. It may have been moved or deleted.")
+        }
     }
 
     override suspend fun openPdf(bytes: ByteArray): DocumentSource {
