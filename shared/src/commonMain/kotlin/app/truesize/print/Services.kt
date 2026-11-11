@@ -49,7 +49,7 @@ interface DocumentLoader {
 }
 
 sealed class SystemPrintResult {
-    data object Sent : SystemPrintResult()
+    data class Sent(val paper: PaperSize?) : SystemPrintResult()
     data object Cancelled : SystemPrintResult()
     data class Failed(val message: String) : SystemPrintResult()
 }
