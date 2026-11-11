@@ -35,10 +35,10 @@ kotlin {
             implementation(compose.material3)
             implementation(compose.ui)
             implementation(compose.materialIconsExtended)
-            implementation(libs.kotlinx.coroutines.core)
+            api(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)
-            implementation(libs.ktor.client.core)
-            implementation(libs.multiplatform.settings)
+            api(libs.ktor.client.core)
+            api(libs.multiplatform.settings)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

@@ -263,6 +263,11 @@ class AppController(private val services: PlatformServices, private val scope: C
         _state.update { it.copy(step = Step.HOME) }
     }
 
+    /** A file shared to us skips the intro. */
+    fun finishOnboardingIfNeeded() {
+        if (!prefs.onboardingDone) prefs.onboardingDone = true
+    }
+
     fun showOnboarding() = _state.update { it.copy(step = Step.ONBOARDING) }
 
     /** Calibrate without a pattern: our own test sheet. */

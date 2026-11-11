@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- shadow -->
+    <path android:fillColor="#33000000" android:pathData="M37,32h36a3,3 0,0 1,3 3v44a3,3 0,0 1,-3 3h-36a3,3 0,0 1,-3 -3v-44a3,3 0,0 1,3 -3z" />
+    <!-- paper -->
+    <path android:fillColor="#FFFDF8" android:pathData="M35,30h36a3,3 0,0 1,3 3v44a3,3 0,0 1,-3 3h-36a3,3 0,0 1,-3 -3v-44a3,3 0,0 1,3 -3z" />
+    <!-- dashed pattern piece -->
+    <path android:strokeColor="#B8573A" android:strokeWidth="2" android:strokeLineCap="round"
+        android:pathData="M41,38 L46,38 M50,38 L55,38 M59,38 L63,39 M65,43 L66,48 M66,52 L66,57 M65,61 L63,66 M59,68 L54,68 M50,68 L45,68 M41,66 L40,61 M40,57 L40,52 M40,48 L40,43" />
+    <!-- test square -->
+    <path android:fillColor="#00000000" android:strokeColor="#2F7D78" android:strokeWidth="2.4" android:pathData="M47,46h12v12h-12z" />
+    <!-- ruler -->
+    <path android:fillColor="#C9962E" android:pathData="M30,74 L78,66 L79.6,74.4 L31.6,82.4 Z" />
+    <path android:strokeColor="#5C4300" android:strokeWidth="1"
+        android:pathData="M36,73 L36.6,76.4 M42,72 L42.4,74.4 M48,71 L48.6,74.4 M54,70 L54.4,72.4 M60,69 L60.6,72.4 M66,68 L66.4,70.4 M72,67 L72.6,70.4" />
+</vector>
