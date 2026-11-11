@@ -117,7 +117,7 @@ class LayoutTest {
         val plan = PrintPlanner.planPage(src, 0, opts)
         assertEquals(PageFit.TILED, plan.fit)
         val grid = plan.grid!!
-        // Content area 196 × 283 mm, step 186 × 273 → 5 columns, 5 rows.
+        // Content area 190 × 277 mm, step 180 × 267 → 5 columns, 5 rows.
         assertEquals(5, grid.cols)
         assertEquals(5, grid.rows)
         val printedTiles = plan.sheets.filter { it.kind == SheetKind.TILE }.map { it.label.substringBefore(" ") }
@@ -137,14 +137,15 @@ class LayoutTest {
     @Test
     fun tileContentLandsInPrintableArea() {
         val page = SizeMm(400.0, 300.0)
-        val src = FakeSource(listOf(page to listOf(RectMm(186.0, 0.0, 30.0, 300.0))))
+        // Content area is 190 mm wide (10 mm label margins), so column 2 starts at 190 - 10 overlap = 180 mm.
+        val src = FakeSource(listOf(page to listOf(RectMm(180.0, 0.0, 30.0, 300.0))))
         val grid = TilePlanner.plan(0, page, PaperSize.A4, Margins.TYPICAL)
         val sheet = TilePlanner.sheetFor(grid, grid.tile(0, 1), "PAGE 1").copy(overlays = emptyList())
         val composer = SheetComposer(src)
         val b = inkBounds(composer.renderFull(sheet, 254), 2100)!!
-        // Column 2 starts at x = 186 mm in the page, so the bar starts at the left content edge (7 mm).
-        assertEquals(70, b[0]); assertEquals(70, b[1])
-        assertEquals(370, b[2])
+        // The bar starts exactly at the left content edge (10 mm).
+        assertEquals(100, b[0]); assertEquals(100, b[1])
+        assertEquals(400, b[2])
     }
 
     @Test

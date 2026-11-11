@@ -31,8 +31,12 @@ sealed class Overlay {
     /** Axis-aligned line (horizontal or vertical). */
     data class Line(val x1: Double, val y1: Double, val x2: Double, val y2: Double, val thicknessMm: Double, override val color: Int = BLACK, val dashMm: Double = 0.0) : Overlay()
     data class Rect(val rect: RectMm, val strokeMm: Double, override val color: Int = BLACK, val fill: Int? = null) : Overlay()
-    /** Text with the built-in block font. [heightMm] is the capital-letter height. */
-    data class Text(val text: String, val x: Double, val y: Double, val heightMm: Double, override val color: Int = BLACK, val centered: Boolean = false) : Overlay()
+    /**
+     * Text with the built-in block font. [heightMm] is the capital-letter height.
+     * [anchored] text ignores the calibration correction: labels in the margins must stay on the paper, while
+     * everything that is measured against the pattern (lines, crosses) is corrected with it.
+     */
+    data class Text(val text: String, val x: Double, val y: Double, val heightMm: Double, override val color: Int = BLACK, val centered: Boolean = false, val anchored: Boolean = false) : Overlay()
 }
 
 enum class SheetKind { PAGE, TILE, MAP, CALIBRATION }

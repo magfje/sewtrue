@@ -122,7 +122,7 @@ fun FlowProgress(current: FlowStep) {
             "Step ${index + 1} of ${steps.size}: ${current.label}",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+            modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
         )
     }
 }

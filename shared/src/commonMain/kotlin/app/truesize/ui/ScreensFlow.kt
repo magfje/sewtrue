@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -71,7 +73,7 @@ fun TestPrintScreen(c: AppController, s: UiState) {
         flowStep = FlowStep.TEST,
         bottom = {
             BigButton("Print test page", c::printTestPage, icon = Icons.Rounded.Print)
-            if (s.profile?.verified == true && s.source != null) SecondaryButton("Skip — it was right last time", c::skipToPrintAll)
+            if (s.profile?.verified == true && s.source != null) SecondaryButton("Skip the test, use my saved size", c::skipToPrintAll)
         },
     ) {
         val profile = s.profile
@@ -148,8 +150,7 @@ fun MeasureScreen(c: AppController, s: UiState) {
             shape = MaterialTheme.shapes.large,
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
         ) {
-            Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(28.dp))
-            Text("  It's correct ✓", style = MaterialTheme.typography.titleLarge)
+            Text("It's correct ✓", style = MaterialTheme.typography.titleLarge)
         }
         if (!showForm) {
             SecondaryButton("No, it's a bit off", { showForm = true }, icon = Icons.Rounded.Straighten)
@@ -171,9 +172,13 @@ fun MeasureScreen(c: AppController, s: UiState) {
                 label = if (onSheet) "Line across measures (${m.unit.label})" else "Square is wide (${m.unit.label})",
                 value = m.measuredWidth, unit = m.unit,
             ) { v -> c.updateMeasure { it.copy(measuredWidth = v) } }
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .toggleable(m.heightSameAsWidth, role = Role.Switch) { on -> c.updateMeasure { it.copy(heightSameAsWidth = on) } },
+            ) {
                 Text("Top to bottom is the same", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Switch(m.heightSameAsWidth, { on -> c.updateMeasure { it.copy(heightSameAsWidth = on) } })
+                Switch(m.heightSameAsWidth, onCheckedChange = null)
             }
             if (!m.heightSameAsWidth) {
                 MeasurementField(
@@ -455,12 +460,15 @@ fun AdvancedScreen(c: AppController, s: UiState) {
 
 @Composable
 private fun SettingSwitch(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(checked, role = Role.Switch, onValueChange = onChange),
+    ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(subtitle, style = CaptionStyle)
         }
-        Switch(checked, onChange)
+        Switch(checked, onCheckedChange = null)
     }
 }
 

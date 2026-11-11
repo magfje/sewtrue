@@ -38,6 +38,7 @@ class SheetComposer(private val source: DocumentSource) {
     fun compose(plan: SheetPlan, dpi: Int, bandHeight: Int = 256, onBand: (top: Int, rows: Int, pixels: IntArray) -> Unit) {
         val (w, h) = sheetPixelSize(plan, dpi)
         val tf = Transform(plan, dpi)
+        val plain = Transform(plan.copy(correction = app.truesize.calibration.Correction.NONE), dpi)
         val band = IntArray(w * min(bandHeight, h))
         var top = 0
         while (top < h) {
@@ -45,7 +46,7 @@ class SheetComposer(private val source: DocumentSource) {
             band.fill(WHITE, 0, w * rows)
             val bandRect = PxRect(0, top, w, top + rows)
             for (p in plan.placements) drawPlacement(p, tf, bandRect, band, w)
-            for (o in plan.overlays) drawOverlay(o, tf, bandRect, band, w)
+            for (o in plan.overlays) drawOverlay(o, if (o is Overlay.Text && o.anchored) plain else tf, bandRect, band, w)
             onBand(top, rows, band)
             top += rows
         }

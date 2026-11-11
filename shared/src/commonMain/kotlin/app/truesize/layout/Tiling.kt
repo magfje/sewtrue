@@ -44,7 +44,7 @@ data class TileGrid(
 object TilePlanner {
     const val DEFAULT_OVERLAP_MM = 10.0
     /** Room kept for labels even on borderless paper. */
-    const val MIN_MARGIN_MM = 7.0
+    const val MIN_MARGIN_MM = 10.0
 
     fun label(row: Int, col: Int): String = rowName(row) + (col + 1)
 
@@ -123,16 +123,16 @@ object TilePlanner {
 
         // Labels in the margins (outside the pattern).
         val textH = 3.2
-        val topY = max(1.5, a.top - textH - 1.5)
-        overlays.add(Overlay.Text("${tile.label}  $pageLabel", a.left, topY, textH))
+        val topY = max(5.0, a.top - textH - 1.2)
+        overlays.add(Overlay.Text("${tile.label}  $pageLabel", a.left, topY, textH, anchored = true))
         val neighbours = buildList {
             if (hasAbove) add("UP: ${label(tile.row - 1, tile.col)}")
             if (hasLeft) add("LEFT: ${label(tile.row, tile.col - 1)}")
             if (hasRight) add("RIGHT: ${label(tile.row, tile.col + 1)}")
             if (hasBelow) add("DOWN: ${label(tile.row + 1, tile.col)}")
         }.joinToString("  ")
-        val bottomY = min(grid.paper.heightMm - textH - 1.5, a.bottom + 1.5)
-        overlays.add(Overlay.Text(neighbours, a.left, bottomY, textH * 0.8, grey))
+        val bottomY = min(grid.paper.heightMm - 6.0 - textH * 0.8, a.bottom + 1.2)
+        overlays.add(Overlay.Text(neighbours, a.left, bottomY, textH * 0.8, grey, anchored = true))
         val placement = Placement(
             pageIndex = grid.pageIndex,
             source = tile.source,
