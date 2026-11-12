@@ -33,16 +33,18 @@ fun TrueSizeApp(controller: AppController, onPickFile: () -> Unit) {
     TrueSizeTheme(useMaterialYou = s.prefs.useMaterialYou) {
         AnimatedContent(s.step, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "step") { step ->
             when (step) {
-                Step.ONBOARDING -> OnboardingScreen(controller)
+                Step.ONBOARDING -> OnboardingScreen(controller, s)
                 Step.HOME -> HomeScreen(controller, s, onPickFile)
                 Step.IMAGE_SIZE -> ImageSizeScreen(controller, s)
                 Step.LAYERS -> LayersScreen(controller, s)
                 Step.PRINTER -> PrinterScreen(controller, s)
                 Step.TEST_PRINT -> TestPrintScreen(controller, s)
                 Step.MEASURE -> MeasureScreen(controller, s)
+                Step.ADJUST -> AdjustScreen(controller, s)
                 Step.RESULT -> ResultScreen(controller, s)
                 Step.PRINT_ALL -> PrintAllScreen(controller, s)
                 Step.DONE -> DoneScreen(controller, s)
+                Step.SETTINGS -> SettingsScreen(controller, s)
                 Step.ADVANCED -> AdvancedScreen(controller, s)
             }
         }

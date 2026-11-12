@@ -48,7 +48,9 @@ Decisions made for TrueSize v1, why they were made, and what follows from each.
 |---|---|
 | Measuring is **manual** (no camera in v1) | Reliable, simple and private. |
 | Test page = the pattern page with the test square (page 1 by default), or our own sheet with a 15 cm / 6 in line in each direction plus a square | Patterns already contain a square. Long lines make a 0.5% error visible. |
-| Big "It's correct ✓" button; otherwise expected + measured in cm, mm or inches with fractions; height defaults to width | Most prints will be correct after the direct path. Fractions are how imperial rulers read. |
+| Big "It's correct ✓" button; "No, it's a bit off" opens a **separate adjustment page** | Text fields on the measure page sat under the on-screen keyboard. |
+| Adjustment by a draggable ruler wheel (½ mm / 1/16 in snaps), ±1/±5 mm or ±1/16/±1/4 in buttons; typing only in a dialog | No keyboard is needed, and when typing, the dialog always sits above the keyboard. The ruler starts at the expected size and shows it as a dashed line. Height defaults to the width. |
+| Default paper and units are chosen on the last intro card and can be changed in Settings; the printer screen can still override the paper for one print | Users asked for a saved default. The units also decide the calibration sheet (15 cm or 6 in). |
 | More than 10% off → ask "A4 or Letter?" instead of correcting | A wrong paper size or a typo is likelier than a 10% printer shrink. |
 | Under 0.3% off counts as correct | Below what a ruler can measure. |
 | Plain-language result: "Your printer was shrinking pages by 4%. We fixed that." | Non-technical audience. Words like IPP, raster or OCG never appear in the main UI. |

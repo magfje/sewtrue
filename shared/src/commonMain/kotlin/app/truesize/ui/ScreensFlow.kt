@@ -126,103 +126,6 @@ fun PageStepper(page: Int, count: Int, onChange: (Int) -> Unit) {
     }
 }
 
-// ---------------------------------------------------------------- measure
-
-@Composable
-fun MeasureScreen(c: AppController, s: UiState) {
-    val m = s.measure
-    val t = s.lastTest
-    var showForm by remember { mutableStateOf(false) }
-    val onSheet = t?.calibrationSheet == true
-    StepScaffold(
-        title = if (onSheet) "Do the lines measure right?" else "Does the square measure right?",
-        onBack = { c.back() },
-        flowStep = FlowStep.MEASURE,
-    ) {
-        CenteredIllustration { MeasureIllustration(size = 150.dp) }
-        Body(
-            if (onSheet) "Lay a ruler along the long line across the page. It should be exactly ${m.expected} ${m.unit.label}."
-            else "Measure the test square on the printed page with a ruler, from outside edge to outside edge.",
-        )
-        Button(
-            onClick = c::itsCorrect,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
-            shape = MaterialTheme.shapes.large,
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-        ) {
-            Text("It's correct ✓", style = MaterialTheme.typography.titleLarge)
-        }
-        if (!showForm) {
-            SecondaryButton("No, it's a bit off", { showForm = true }, icon = Icons.Rounded.Straighten)
-        } else {
-            HorizontalDivider()
-            Text("Tell us what you measured", style = MaterialTheme.typography.titleLarge)
-            UnitPicker(m.unit) { u -> c.updateMeasure { it.copy(unit = u) } }
-            if (!onSheet) {
-                OutlinedTextField(
-                    m.expected, { v -> c.updateMeasure { it.copy(expected = v) } },
-                    label = { Text("It should be (${m.unit.label})") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                )
-                QuickValues(m.unit) { v -> c.updateMeasure { it.copy(expected = v) } }
-            } else {
-                Text("Should be: ${m.expected} ${m.unit.label}", style = MaterialTheme.typography.titleMedium)
-            }
-            MeasurementField(
-                label = if (onSheet) "Line across measures (${m.unit.label})" else "Square is wide (${m.unit.label})",
-                value = m.measuredWidth, unit = m.unit,
-            ) { v -> c.updateMeasure { it.copy(measuredWidth = v) } }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                    .toggleable(m.heightSameAsWidth, role = Role.Switch) { on -> c.updateMeasure { it.copy(heightSameAsWidth = on) } },
-            ) {
-                Text("Top to bottom is the same", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Switch(m.heightSameAsWidth, onCheckedChange = null)
-            }
-            if (!m.heightSameAsWidth) {
-                MeasurementField(
-                    label = if (onSheet) "Line down measures (${m.unit.label})" else "Square is tall (${m.unit.label})",
-                    value = m.measuredHeight, unit = m.unit,
-                ) { v -> c.updateMeasure { it.copy(measuredHeight = v) } }
-            }
-            m.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyLarge) }
-            BigButton("Fix the size", c::submitMeasurement)
-        }
-    }
-}
-
-@Composable
-private fun QuickValues(unit: LengthUnit, onPick: (String) -> Unit) {
-    val values = when (unit) {
-        LengthUnit.CM -> listOf("3", "5", "10")
-        LengthUnit.MM -> listOf("30", "50", "100")
-        LengthUnit.INCH -> listOf("1", "2", "3", "4")
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        values.forEach { v -> AssistChip(onClick = { onPick(v) }, label = { Text("$v ${unit.label}") }, modifier = Modifier.heightIn(min = 48.dp)) }
-    }
-}
-
-/** Text field plus, for inches, fraction chips (1/16 … 15/16). */
-@Composable
-private fun MeasurementField(label: String, value: String, unit: LengthUnit, onChange: (String) -> Unit) {
-    OutlinedTextField(
-        value, onChange, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-        placeholder = { Text(if (unit == LengthUnit.INCH) "e.g. 1 15/16" else "e.g. 4.8") },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-    )
-    if (unit == LengthUnit.INCH) {
-        val whole = value.trim().split(' ', '-').firstOrNull()?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) } ?: "0"
-        Text("Add a fraction:", style = CaptionStyle)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("1/16", "1/8", "3/16", "1/4", "5/16", "3/8", "7/16", "1/2", "9/16", "5/8", "11/16", "3/4", "13/16", "7/8", "15/16").forEach { f ->
-                AssistChip(onClick = { onChange(if (whole == "0") f else "$whole $f") }, label = { Text(f) }, modifier = Modifier.heightIn(min = 48.dp))
-            }
-        }
-    }
-}
-
 @Composable
 fun SuspiciousDialog(c: AppController, s: UiState) {
     val sus = s.suspicious ?: return
@@ -402,7 +305,6 @@ fun AdvancedScreen(c: AppController, s: UiState) {
         SettingSwitch("Always use the phone's print dialog", "Skip printing directly. Use this if direct printing fails.", s.prefs.forceSystemDialog, c::setForceSystemDialog)
         SettingSwitch("Borderless when possible", "Print to the very edge if the printer can. Some printers enlarge borderless prints slightly; the test page will show it.", s.prefs.borderless, c::setBorderless)
         SettingSwitch("High quality (600 dpi)", "Sharper, but slower to prepare and send.", s.prefs.highQuality, c::setHighQuality)
-        SettingSwitch("Use wallpaper colours (Material You)", "Instead of TrueSize's own colours.", s.prefs.useMaterialYou, c::setMaterialYou)
 
         Text("Page format sent to the printer", style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -459,7 +361,7 @@ fun AdvancedScreen(c: AppController, s: UiState) {
 }
 
 @Composable
-private fun SettingSwitch(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+fun SettingSwitch(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(checked, role = Role.Switch, onValueChange = onChange),

@@ -16,8 +16,10 @@ Features in v1:
 - **Size layers:** pick only the sizes you want from layered PDFs. TrueSize turns the other PDF layers off in a temporary copy.
 - **Direct printing** to Wi-Fi printers found automatically (Bonjour/mDNS), or added by IP address.
 - **Fallback** through Android's own print dialog, with a measured correction applied separately to width and height.
-- **Calibration** with a big "It's correct ✓" button, or by entering what you measured in cm, mm or inches
-  (fractions such as `2 1/8`, `1 15/16`, `2⅛`). A profile is saved for each printer and paper size.
+- **First-run setup:** default paper size and metric/imperial units, which can be changed later in **Settings**.
+- **Calibration** with a big "It's correct ✓" button, or a separate adjustment page with no keyboard needed: a
+  draggable ruler wheel (snaps to ½ mm or 1/16 in), ±1/±5 mm (±1/16, ±1/4 in) buttons, and tap-the-number-to-type in a
+  dialog (fractions such as `2 1/8`, `1 15/16`, `2⅛` are accepted). A profile is saved for each printer and paper size.
 - Differences of more than 10% trigger a question ("A4 or Letter?") instead of a silent correction.
 - **Tiling:** large copy-shop pages (A0 and similar) are split onto A4/Letter sheets. Each sheet has overlap, alignment
   crosses, dashed tape lines and row/column labels. Empty tiles are skipped, and an assembly map is printed first.
@@ -30,7 +32,7 @@ Features in v1:
 
 ## Install on a phone
 
-Download `TrueSize-v1.0.0.apk` from the GitHub release, open it on the phone and allow
+Download `TrueSize-v1.1.0.apk` from the GitHub release, open it on the phone and allow
 "install unknown apps" for your browser or file manager. Or use adb:
 
 ```bash

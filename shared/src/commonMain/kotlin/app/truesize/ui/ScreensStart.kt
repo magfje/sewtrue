@@ -20,6 +20,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -75,20 +77,29 @@ import kotlinx.coroutines.launch
 private data class OnboardingCard(val title: String, val text: String, val art: @Composable () -> Unit)
 
 @Composable
-fun OnboardingScreen(c: AppController) {
+fun OnboardingScreen(c: AppController, s: UiState) {
     val cards = listOf(
         OnboardingCard("Patterns at their true size", "Phones often shrink pages a little when printing. For sewing, even 4% matters. TrueSize prints every page at exactly 100%.") { PatternIllustration(size = 220.dp) },
         OnboardingCard("Straight to your printer", "We talk to your Wi-Fi printer directly (Canon PIXMA, MAXIFY and most others) and ask it not to resize anything.") { PrinterIllustration(size = 220.dp) },
         OnboardingCard("Check once with a ruler", "Print one test page and measure the square. If it's off, tell us the number and we'll fix it for every print after.") { MeasureIllustration(size = 220.dp) },
     )
-    val pager = rememberPagerState { cards.size }
+    var setupPaper by remember { mutableStateOf(s.prefs.defaultPaper) }
+    var setupImperial by remember { mutableStateOf(s.prefs.imperial) }
+    // The last page is the setup card.
+    val pageCount = cards.size + 1
+    val pager = rememberPagerState { pageCount }
     val scope = rememberCoroutineScope()
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                QuietButton("Skip", c::finishOnboarding)
+                // Skip jumps to the setup card: the defaults matter.
+                if (pager.currentPage < pageCount - 1) QuietButton("Skip", { scope.launch { pager.animateScrollToPage(pageCount - 1) } })
             }
             HorizontalPager(pager, Modifier.weight(1f)) { page ->
+                if (page == cards.size) {
+                    SetupCard(setupPaper, { setupPaper = it }, setupImperial, { setupImperial = it })
+                    return@HorizontalPager
+                }
                 val card = cards[page]
                 Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     card.art()
@@ -99,7 +110,7 @@ fun OnboardingScreen(c: AppController) {
                 }
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalArrangement = Arrangement.Center) {
-                repeat(cards.size) { i ->
+                repeat(pageCount) { i ->
                     Box(
                         Modifier.padding(4.dp).size(if (i == pager.currentPage) 12.dp else 8.dp).background(
                             if (i == pager.currentPage) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, CircleShape,
@@ -107,9 +118,9 @@ fun OnboardingScreen(c: AppController) {
                     )
                 }
             }
-            val last = pager.currentPage == cards.size - 1
-            BigButton(if (last) "Let's start" else "Next", {
-                if (last) c.finishOnboarding() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
+            val last = pager.currentPage == pageCount - 1
+            BigButton(if (last) "Save and start" else "Next", {
+                if (last) c.finishSetup(setupPaper, setupImperial) else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
             })
         }
     }
@@ -127,8 +138,8 @@ fun HomeScreen(c: AppController, s: UiState, onPickFile: () -> Unit) {
             Box {
                 IconButton(onClick = { menu = true }, modifier = Modifier.size(48.dp)) { Icon(Icons.Rounded.MoreVert, contentDescription = "More options") }
                 DropdownMenu(menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text("Settings") }, onClick = { menu = false; c.openSettings() })
                     DropdownMenuItem(text = { Text("Show the intro again") }, onClick = { menu = false; c.showOnboarding() })
-                    DropdownMenuItem(text = { Text("Advanced") }, onClick = { menu = false; c.openAdvanced() })
                 }
             }
         },
@@ -359,4 +370,44 @@ fun AddPrinterDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
         confirmButton = { TextButton(onClick = { onAdd(text) }, enabled = text.isNotBlank(), modifier = Modifier.heightIn(min = 48.dp)) { Text("Add") } },
         dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancel") } },
     )
+}
+
+
+// ---------------------------------------------------------------- setup & settings
+
+@Composable
+private fun SetupCard(paper: PaperSize, onPaper: (PaperSize) -> Unit, imperial: Boolean, onImperial: (Boolean) -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+    ) {
+        CenteredIllustration { PrinterIllustration(size = 150.dp) }
+        Text("Your setup", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Text("You can change these any time in Settings.", style = CaptionStyle, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        DefaultsEditor(paper, onPaper, imperial, onImperial)
+    }
+}
+
+/** Paper + units pickers, shared by the setup card and Settings. */
+@Composable
+fun DefaultsEditor(paper: PaperSize, onPaper: (PaperSize) -> Unit, imperial: Boolean, onImperial: (Boolean) -> Unit) {
+    Text("Paper in your printer", style = MaterialTheme.typography.titleMedium)
+    PaperPicker(paper, onPaper)
+    Text("Your ruler or tape measure", style = MaterialTheme.typography.titleMedium)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ChoiceCard("Metric", "Centimetres and millimetres", selected = !imperial, onSelect = { onImperial(false) }, icon = Icons.Rounded.Straighten)
+        ChoiceCard("Imperial", "Inches, with fractions like 1/8 and 1/16", selected = imperial, onSelect = { onImperial(true) }, icon = Icons.Rounded.Straighten)
+    }
+}
+
+@Composable
+fun SettingsScreen(c: AppController, s: UiState) {
+    StepScaffold(title = "Settings", onBack = { c.back() }) {
+        DefaultsEditor(s.prefs.defaultPaper, c::setDefaultPaper, s.prefs.imperial, c::setImperial)
+        Text("You can still pick a different paper for a single print on the printer screen.", style = CaptionStyle)
+        androidx.compose.material3.HorizontalDivider()
+        SettingSwitch("Use wallpaper colours (Material You)", "Instead of TrueSize's own colours.", s.prefs.useMaterialYou, c::setMaterialYou)
+        SecondaryButton("Show the intro again", c::showOnboarding)
+        SecondaryButton("Advanced (printer details, calibration)", c::openAdvanced)
+    }
 }

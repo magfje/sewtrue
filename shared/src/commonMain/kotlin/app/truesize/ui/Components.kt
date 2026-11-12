@@ -96,7 +96,8 @@ fun StepScaffold(
             }
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+        // The bottom bar already rides on the keyboard; without one, keep content above it ourselves.
+        Box(Modifier.fillMaxSize().padding(padding).then(if (bottom == null) Modifier.imePadding() else Modifier), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier.widthIn(max = 640.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),

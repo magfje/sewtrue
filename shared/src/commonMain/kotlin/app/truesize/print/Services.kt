@@ -128,9 +128,14 @@ class AppPrefs(private val settings: Settings) {
     var lastPrinterId: String?
         get() = settings.getStringOrNull("lastPrinterId")
         set(v) { if (v == null) settings.remove("lastPrinterId") else settings.putString("lastPrinterId", v) }
-    var lastPaperId: String?
-        get() = settings.getStringOrNull("lastPaperId")
-        set(v) { if (v == null) settings.remove("lastPaperId") else settings.putString("lastPaperId", v) }
+    /** Paper normally in the printer, chosen during setup (falls back to the older "last used" key). */
+    var defaultPaperId: String?
+        get() = settings.getStringOrNull("defaultPaperId") ?: settings.getStringOrNull("lastPaperId")
+        set(v) { if (v == null) settings.remove("defaultPaperId") else settings.putString("defaultPaperId", v) }
+    /** true = inches, false = cm/mm, null = not chosen yet (use the phone's region). */
+    var imperialUnits: Boolean?
+        get() = when (settings.getStringOrNull("units")) { "imperial" -> true; "metric" -> false; else -> null }
+        set(v) { if (v == null) settings.remove("units") else settings.putString("units", if (v) "imperial" else "metric") }
     var forceSystemDialog: Boolean
         get() = settings.getBoolean("forceSystemDialog", false)
         set(v) = settings.putBoolean("forceSystemDialog", v)

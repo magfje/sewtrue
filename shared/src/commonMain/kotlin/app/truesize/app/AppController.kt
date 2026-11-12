@@ -51,7 +51,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 
-enum class Step { ONBOARDING, HOME, IMAGE_SIZE, LAYERS, PRINTER, TEST_PRINT, MEASURE, RESULT, PRINT_ALL, DONE, ADVANCED }
+enum class Step { ONBOARDING, HOME, IMAGE_SIZE, LAYERS, PRINTER, TEST_PRINT, MEASURE, ADJUST, RESULT, PRINT_ALL, DONE, SETTINGS, ADVANCED }
 
 /** Id used for profiles made through the phone's own print dialog. */
 const val SYSTEM_PRINTER_ID = "system-dialog"
@@ -68,11 +68,15 @@ class LoadedDoc(
     val name: String get() = ref.name
 }
 
+/** The adjustment page: all values in mm, shown in [unit] (CM or INCH). */
 data class MeasureForm(
     val unit: LengthUnit = LengthUnit.CM,
-    val expected: String = "",
-    val measuredWidth: String = "",
-    val measuredHeight: String = "",
+    /** What the square/line should measure; null until chosen (pattern pages). */
+    val expectedMm: Double? = null,
+    /** True when the expected size is fixed (our own test sheet). */
+    val expectedFixed: Boolean = false,
+    val widthMm: Double? = null,
+    val heightMm: Double? = null,
     val heightSameAsWidth: Boolean = true,
     val error: String? = null,
 )
@@ -138,6 +142,8 @@ data class UiState(
 }
 
 data class PrefsSnapshot(
+    val defaultPaper: PaperSize = PaperSize.A4,
+    val imperial: Boolean = false,
     val forceSystemDialog: Boolean = false,
     val formatPreference: FormatPreference = FormatPreference.AUTO,
     val highQuality: Boolean = false,
@@ -162,13 +168,13 @@ class AppController(private val services: PlatformServices, private val scope: C
     private val _state = MutableStateFlow(
         UiState(
             step = if (prefs.onboardingDone) Step.HOME else Step.ONBOARDING,
-            paper = PaperSize.byId(prefs.lastPaperId ?: "") ?: if (services.isImperialLocale) PaperSize.LETTER else PaperSize.A4,
-            paperChosenByUser = prefs.lastPaperId != null,
+            paper = defaultPaper(),
+            paperChosenByUser = prefs.defaultPaperId != null,
             selectedPrinterId = prefs.lastPrinterId,
             prefs = snapshotPrefs(),
-            imperial = services.isImperialLocale,
-            imageUnit = if (services.isImperialLocale) LengthUnit.INCH else LengthUnit.CM,
-            measure = MeasureForm(unit = if (services.isImperialLocale) LengthUnit.INCH else LengthUnit.CM),
+            imperial = imperial(),
+            imageUnit = if (imperial()) LengthUnit.INCH else LengthUnit.CM,
+            measure = MeasureForm(unit = if (imperial()) LengthUnit.INCH else LengthUnit.CM),
         ),
     )
     val state: StateFlow<UiState> = _state.asStateFlow()
@@ -186,7 +192,10 @@ class AppController(private val services: PlatformServices, private val scope: C
         }
     }
 
-    private fun snapshotPrefs() = PrefsSnapshot(prefs.forceSystemDialog, prefs.formatPreference, prefs.highQuality, prefs.borderless, prefs.useMaterialYou)
+    private fun imperial() = prefs.imperialUnits ?: services.isImperialLocale
+    private fun defaultPaper() = PaperSize.byId(prefs.defaultPaperId ?: "") ?: if (imperial()) PaperSize.LETTER else PaperSize.A4
+
+    private fun snapshotPrefs() = PrefsSnapshot(defaultPaper(), imperial(), prefs.forceSystemDialog, prefs.formatPreference, prefs.highQuality, prefs.borderless, prefs.useMaterialYou)
 
     // ------------------------------------------------------------------ navigation
 
@@ -257,6 +266,28 @@ class AppController(private val services: PlatformServices, private val scope: C
 
     // ------------------------------------------------------------------ onboarding / home
 
+    /** Last intro card: the paper normally in the printer and the units on the person's ruler. */
+    fun finishSetup(paper: PaperSize, imperial: Boolean) {
+        setDefaultPaper(paper)
+        setImperial(imperial)
+        finishOnboarding()
+    }
+
+    fun setDefaultPaper(paper: PaperSize) {
+        prefs.defaultPaperId = paper.id
+        _state.update { it.copy(paper = paper, paperChosenByUser = true, profile = null, pagePlans = null) }
+        refreshPrefs()
+    }
+
+    fun setImperial(on: Boolean) {
+        prefs.imperialUnits = on
+        val unit = if (on) LengthUnit.INCH else LengthUnit.CM
+        _state.update { it.copy(imperial = on, imageUnit = unit, measure = it.measure.copy(unit = unit)) }
+        refreshPrefs()
+    }
+
+    fun openSettings() = go(Step.SETTINGS)
+
     fun finishOnboarding() {
         prefs.onboardingDone = true
         history.clear()
@@ -272,7 +303,7 @@ class AppController(private val services: PlatformServices, private val scope: C
 
     /** Calibrate without a pattern: our own test sheet. */
     fun startCalibrationOnly() {
-        _state.update { it.copy(doc = null, source = null, pageSizes = emptyList(), useCalibrationSheet = true, pagePlans = null) }
+        _state.update { it.copy(paper = defaultPaper(), doc = null, source = null, pageSizes = emptyList(), useCalibrationSheet = true, pagePlans = null) }
         go(Step.PRINTER)
     }
 
@@ -289,7 +320,7 @@ class AppController(private val services: PlatformServices, private val scope: C
                 val dpiText = info.dpi?.takeIf { it in 50.0..2400.0 }?.let { kotlin.math.round(it).toInt().toString() } ?: ""
                 _state.update {
                     it.copy(
-                        doc = LoadedDoc(ref, bytes, true, emptyList(), info, null), source = null, pageSizes = emptyList(),
+                        paper = defaultPaper(), doc = LoadedDoc(ref, bytes, true, emptyList(), info, null), source = null, pageSizes = emptyList(),
                         imageDpi = dpiText, imageByDpi = dpiText.isNotEmpty(), imageWidth = "", testPage = 0,
                         useCalibrationSheet = false, pagePlans = null, step = Step.HOME,
                     )
@@ -303,7 +334,7 @@ class AppController(private val services: PlatformServices, private val scope: C
             val sizes = (0 until source.pageCount).map { source.pageSize(it) }
             _state.update {
                 it.copy(
-                    doc = LoadedDoc(ref, bytes, false, layers, null, source), source = source, pageSizes = sizes,
+                    paper = defaultPaper(), doc = LoadedDoc(ref, bytes, false, layers, null, source), source = source, pageSizes = sizes,
                     selectedLayers = layers.filter { l -> l.defaultOn }.map { l -> l.ref }.toSet(),
                     testPage = 0, useCalibrationSheet = false, pagePlans = null, step = Step.HOME,
                 )
@@ -372,8 +403,8 @@ class AppController(private val services: PlatformServices, private val scope: C
         _state.update { it.copy(selectedPrinterId = id, caps = null, directPlan = null, profile = null) }
     }
 
+    /** Paper for this print only; the default is changed in Settings. */
     fun selectPaper(paper: PaperSize) {
-        prefs.lastPaperId = paper.id
         _state.update { it.copy(paper = paper, paperChosenByUser = true, profile = null, pagePlans = null) }
     }
 
@@ -469,7 +500,7 @@ class AppController(private val services: PlatformServices, private val scope: C
     /** Sheets for the test print, at the given paper and correction. */
     fun testSheets(s: UiState, paper: PaperSize, correction: Correction): List<SheetPlan> {
         if (s.useCalibrationSheet || s.source == null) {
-            return listOf(PrintPlanner.calibrationSheet(paper, s.imperial || paper == PaperSize.LETTER, correction))
+            return listOf(PrintPlanner.calibrationSheet(paper, s.imperial, correction))
         }
         val plan = PrintPlanner.planPage(s.source, s.testPage, PrintOptions(paper, s.margins, correction, skipBlankTiles = true, addAssemblyMap = false))
         // For a huge page, test with the first printed tile (the map sheet comes first, so skip it).
@@ -483,18 +514,18 @@ class AppController(private val services: PlatformServices, private val scope: C
             val result = runPrint(jobName = "TrueSize test page", s.source) { paper, correction -> testSheets(_state.value, paper, correction) }
             if (result != null) {
                 val (paper, correction) = result
-                val metricOnSheet = !(s.imperial || paper == PaperSize.LETTER)
-                val targets = PrintPlanner.calibrationTargets(!metricOnSheet)
+                val targets = PrintPlanner.calibrationTargets(s.imperial)
                 val testCtx = TestContext(
                     printerId = if (s.usingSystemDialog) SYSTEM_PRINTER_ID else s.selectedPrinterId ?: "",
                     printerName = if (s.usingSystemDialog) "Phone's print dialog" else s.printerDisplayName,
                     paper = paper, backend = s.backend, borderless = s.directPlan?.borderless ?: false,
                     correction = correction, calibrationSheet = s.useCalibrationSheet || source == null,
                 )
-                val unit = if (testCtx.calibrationSheet) (if (metricOnSheet) LengthUnit.CM else LengthUnit.INCH) else s.measure.unit
-                val expected = if (testCtx.calibrationSheet) app.truesize.units.LengthFormat.format(targets.lineMm, unit).substringBefore(' ') else s.measure.expected
+                val unit = if (s.imperial) LengthUnit.INCH else LengthUnit.CM
+                // Our sheet has a known line length; for pattern squares keep what was chosen last time.
+                val expected = if (testCtx.calibrationSheet) targets.lineMm else s.measure.expectedMm.takeUnless { s.lastTest?.calibrationSheet == true }
                 _state.update {
-                    it.copy(lastTest = testCtx, paper = paper, measure = MeasureForm(unit = unit, expected = expected), outcome = null)
+                    it.copy(lastTest = testCtx, paper = paper, measure = MeasureForm(unit = unit, expectedMm = expected, expectedFixed = testCtx.calibrationSheet), outcome = null)
                 }
                 go(Step.MEASURE)
             }
@@ -564,6 +595,27 @@ class AppController(private val services: PlatformServices, private val scope: C
 
     fun updateMeasure(transform: (MeasureForm) -> MeasureForm) = _state.update { it.copy(measure = transform(it.measure).copy(error = null)) }
 
+    /** "No, it's a bit off": open the adjustment page, starting the dials at the expected size. */
+    fun openAdjust() {
+        _state.update { s ->
+            val m = s.measure
+            s.copy(measure = m.copy(widthMm = m.widthMm ?: m.expectedMm, heightMm = m.heightMm ?: m.expectedMm, error = null))
+        }
+        go(Step.ADJUST)
+    }
+
+    fun setExpected(mm: Double) = updateMeasure { m ->
+        // Dials follow the new expected size until the person has moved them away from the old one.
+        val follow = m.widthMm == null || m.widthMm == m.expectedMm
+        m.copy(
+            expectedMm = mm,
+            widthMm = if (follow) mm else m.widthMm,
+            heightMm = if (m.heightMm == null || m.heightMm == m.expectedMm) mm else m.heightMm,
+        )
+    }
+
+    fun setMeasureUnit(unit: LengthUnit) = updateMeasure { it.copy(unit = unit) }
+
     fun itsCorrect() {
         val t = _state.value.lastTest ?: return
         saveProfile(t, t.correction)
@@ -575,12 +627,11 @@ class AppController(private val services: PlatformServices, private val scope: C
         val s = _state.value
         val t = s.lastTest ?: return
         val m = s.measure
-        val expected = MeasurementParser.parse(m.expected)?.toMm(m.unit)
-        val w = MeasurementParser.parse(m.measuredWidth)?.toMm(m.unit)
-        val h = if (m.heightSameAsWidth) null else MeasurementParser.parse(m.measuredHeight)?.toMm(m.unit)
-        if (expected == null || expected <= 0) return _state.update { it.copy(measure = m.copy(error = "Enter what the square should measure, for example 5 or 2 1/8.")) }
-        if (w == null) return _state.update { it.copy(measure = m.copy(error = "Enter what you measured across.")) }
-        if (!m.heightSameAsWidth && h == null) return _state.update { it.copy(measure = m.copy(error = "Enter what you measured top to bottom.")) }
+        val expected = m.expectedMm
+        val w = m.widthMm
+        val h = if (m.heightSameAsWidth) null else m.heightMm
+        if (expected == null || expected <= 0) return _state.update { it.copy(measure = m.copy(error = "First choose what the square should measure.")) }
+        if (w == null) return _state.update { it.copy(measure = m.copy(error = "Set what you measured across.")) }
         val outcome = CalibrationMath.evaluate(AxisMeasurement(expected, w), h?.let { AxisMeasurement(expected, it) }, t.correction)
         when (outcome) {
             is CalibrationOutcome.Invalid -> _state.update { it.copy(measure = m.copy(error = outcome.reason)) }
