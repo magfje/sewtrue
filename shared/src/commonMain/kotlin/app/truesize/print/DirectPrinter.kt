@@ -1,5 +1,6 @@
 package app.truesize.print
 
+import app.truesize.i18n.tr
 import app.truesize.ipp.IppAttribute
 import app.truesize.ipp.IppClient
 import app.truesize.ipp.IppException
@@ -173,7 +174,7 @@ class DirectPrinter(private val client: IppClient, private val tempDir: String) 
                 if (IppStatus.isSuccess(resp.code)) { found = v; break }
                 val unsupported = IppRequests.unsupportedNames(resp)
                 if (resp.code == IppStatus.CLIENT_ERROR_DOCUMENT_FORMAT_NOT_SUPPORTED) {
-                    throw IppException("The printer does not accept this page format.", resp.code, resp)
+                    throw IppException(tr("The printer does not accept this page format."), resp.code, resp)
                 }
                 if (unsupported.isNotEmpty()) notes.add("Printer did not accept: ${unsupported.joinToString()}")
             }
@@ -202,7 +203,7 @@ class DirectPrinter(private val client: IppClient, private val tempDir: String) 
                 resp.code != IppStatus.CLIENT_ERROR_CONFLICTING_ATTRIBUTES
             ) break
         }
-        throw lastError ?: IppException("The printer did not accept the job.")
+        throw lastError ?: IppException(tr("The printer did not accept the job."))
     }
 
     /** Polls the job for a while so we can say "done" honestly. Returns true when the printer reports completion. */
@@ -214,7 +215,7 @@ class DirectPrinter(private val client: IppClient, private val tempDir: String) 
                 ?: return false
             when (resp.jobAttributes?.get("job-state")?.ints?.firstOrNull()) {
                 9 -> return true // completed
-                7, 8 -> throw IppException("The printer stopped the job. ${resp.jobAttributes?.get("job-state-reasons")?.strings?.joinToString() ?: ""}".trim())
+                7, 8 -> throw IppException((tr("The printer stopped the job.") + " " + (resp.jobAttributes?.get("job-state-reasons")?.strings?.joinToString() ?: "")).trim())
                 null -> return false
             }
             delay(2000)
@@ -225,12 +226,12 @@ class DirectPrinter(private val client: IppClient, private val tempDir: String) 
 
     companion object {
         fun friendlyStatus(code: Int): String = when (code) {
-            IppStatus.CLIENT_ERROR_DOCUMENT_FORMAT_NOT_SUPPORTED -> "The printer does not accept this page format."
-            IppStatus.CLIENT_ERROR_ATTRIBUTES_OR_VALUES_NOT_SUPPORTED -> "The printer does not support these settings."
-            IppStatus.SERVER_ERROR_BUSY -> "The printer is busy. Please try again in a moment."
-            IppStatus.SERVER_ERROR_NOT_ACCEPTING_JOBS -> "The printer is not accepting jobs right now. Check it for messages."
-            IppStatus.CLIENT_ERROR_NOT_FOUND -> "The printer could not find that address."
-            else -> "The printer said no (code 0x${code.toString(16)})."
+            IppStatus.CLIENT_ERROR_DOCUMENT_FORMAT_NOT_SUPPORTED -> tr("The printer does not accept this page format.")
+            IppStatus.CLIENT_ERROR_ATTRIBUTES_OR_VALUES_NOT_SUPPORTED -> tr("The printer does not support these settings.")
+            IppStatus.SERVER_ERROR_BUSY -> tr("The printer is busy. Please try again in a moment.")
+            IppStatus.SERVER_ERROR_NOT_ACCEPTING_JOBS -> tr("The printer is not accepting jobs right now. Check it for messages.")
+            IppStatus.CLIENT_ERROR_NOT_FOUND -> tr("The printer could not find that address.")
+            else -> tr("The printer said no (code 0x{0}).", code.toString(16))
         }
 
         /** For the Advanced screen. */

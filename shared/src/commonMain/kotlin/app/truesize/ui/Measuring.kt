@@ -1,5 +1,7 @@
 package app.truesize.ui
 
+import app.truesize.i18n.localNumber
+import app.truesize.i18n.tr
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.exponentialDecay
@@ -101,14 +103,14 @@ private fun snap(mm: Double, unit: LengthUnit): Double {
 /** "4.85 cm" or "1 15/16 in". */
 fun formatMeasure(mm: Double, unit: LengthUnit): String = when (unit) {
     LengthUnit.INCH -> "${LengthFormat.inchFraction(mm / 25.4)} in"
-    LengthUnit.MM -> "${LengthFormat.trim(mm, 1)} mm"
-    LengthUnit.CM -> "${LengthFormat.trim(mm / 10, 2)} cm"
+    LengthUnit.MM -> "${localNumber(LengthFormat.trim(mm, 1))} mm"
+    LengthUnit.CM -> "${localNumber(LengthFormat.trim(mm / 10, 2))} cm"
 }
 
 /** Spoken form for screen readers: "1 and 15/16 inches". */
 private fun spokenMeasure(mm: Double, unit: LengthUnit): String = when (unit) {
-    LengthUnit.INCH -> LengthFormat.inchFraction(mm / 25.4).replace(" ", " and ") + " inches"
-    else -> "${LengthFormat.trim(mm / 10, 2)} centimetres"
+    LengthUnit.INCH -> tr("{0} inches", LengthFormat.inchFraction(mm / 25.4).replace(" ", tr(" and ")))
+    else -> tr("{0} centimetres", localNumber(LengthFormat.trim(mm / 10, 2)))
 }
 
 // ---------------------------------------------------------------- measure (question) page
@@ -118,7 +120,7 @@ fun MeasureScreen(c: AppController, s: UiState) {
     val t = s.lastTest
     val onSheet = t?.calibrationSheet == true
     StepScaffold(
-        title = if (onSheet) "Do the lines measure right?" else "Does the square measure right?",
+        title = if (onSheet) tr("Do the lines measure right?") else tr("Does the square measure right?"),
         onBack = { c.back() },
         flowStep = FlowStep.MEASURE,
         bottom = {
@@ -127,16 +129,16 @@ fun MeasureScreen(c: AppController, s: UiState) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
                 shape = MaterialTheme.shapes.large,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-            ) { Text("It's correct ✓", style = MaterialTheme.typography.titleLarge) }
-            SecondaryButton("No, it's a bit off", c::openAdjust, icon = Icons.Rounded.Straighten)
+            ) { Text(tr("It's correct ✓"), style = MaterialTheme.typography.titleLarge) }
+            SecondaryButton(tr("No, it's a bit off"), c::openAdjust, icon = Icons.Rounded.Straighten)
         },
     ) {
         CenteredIllustration { MeasureIllustration(size = 190.dp) }
         Body(
-            if (onSheet) "Lay a ruler along the long line across the page. It should be exactly ${formatMeasure(s.measure.expectedMm ?: 150.0, s.measure.unit)}."
-            else "Measure the test square on the printed page with a ruler, from outside edge to outside edge.",
+            if (onSheet) tr("Lay a ruler along the long line across the page. It should be exactly {0}.", formatMeasure(s.measure.expectedMm ?: 150.0, s.measure.unit))
+            else tr("Measure the test square on the printed page with a ruler, from outside edge to outside edge."),
         )
-        Text("Measure carefully along the edge of the ruler. Half a millimetre (or a 1/16 inch) is close enough.", style = CaptionStyle)
+        Text(tr("Measure carefully along the edge of the ruler. Half a millimetre (or a 1/16 inch) is close enough."), style = CaptionStyle)
     }
 }
 
@@ -148,17 +150,17 @@ fun AdjustScreen(c: AppController, s: UiState) {
     var typing by remember { mutableStateOf<TypeTarget?>(null) }
     val onSheet = s.lastTest?.calibrationSheet == true
     StepScaffold(
-        title = "What did you measure?",
+        title = tr("What did you measure?"),
         onBack = { c.back() },
         flowStep = FlowStep.MEASURE,
         bottom = {
             m.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyLarge) }
-            BigButton("Fix the size", c::submitMeasurement, enabled = m.expectedMm != null)
+            BigButton(tr("Fix the size"), c::submitMeasurement, enabled = m.expectedMm != null)
         },
     ) {
         // Unit switch: a person may own an inch ruler even with metric settings.
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            listOf(LengthUnit.CM to "cm / mm", LengthUnit.INCH to "inches").forEachIndexed { i, (u, label) ->
+            listOf(LengthUnit.CM to tr("cm / mm"), LengthUnit.INCH to tr("inches")).forEachIndexed { i, (u, label) ->
                 SegmentedButton(
                     selected = m.unit == u, onClick = { c.setMeasureUnit(u) },
                     shape = SegmentedButtonDefaults.itemShape(i, 2), modifier = Modifier.heightIn(min = 48.dp),
@@ -167,14 +169,14 @@ fun AdjustScreen(c: AppController, s: UiState) {
         }
 
         // 1. What it should be.
-        Text(if (onSheet) "The line should be" else "The square should be", style = MaterialTheme.typography.titleMedium)
+        Text(if (onSheet) tr("The line should be") else tr("The square should be"), style = MaterialTheme.typography.titleMedium)
         if (m.expectedFixed && m.expectedMm != null) {
             Text(formatMeasure(m.expectedMm, m.unit), style = MaterialTheme.typography.headlineMedium)
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ValueButton(
-                    text = m.expectedMm?.let { formatMeasure(it, m.unit) } ?: "Tap to choose",
-                    description = "Expected size: " + (m.expectedMm?.let { spokenMeasure(it, m.unit) } ?: "not chosen") + ". Tap to type.",
+                    text = m.expectedMm?.let { formatMeasure(it, m.unit) } ?: tr("Tap to choose"),
+                    description = m.expectedMm?.let { tr("Expected size: {0}. Tap to type.", spokenMeasure(it, m.unit)) } ?: tr("Expected size not chosen. Tap to type."),
                     onClick = { typing = TypeTarget.EXPECTED },
                 )
             }
@@ -190,14 +192,14 @@ fun AdjustScreen(c: AppController, s: UiState) {
 
         // 2. What it measures.
         if (m.expectedMm == null) {
-            Text("Choose what the square should measure first. It's printed next to the square on the pattern.", style = CaptionStyle)
+            Text(tr("Choose what the square should measure first. It's printed next to the square on the pattern."), style = CaptionStyle)
         } else {
-            Text(if (onSheet) "Across, the line measures" else "Across, the square measures", style = MaterialTheme.typography.titleMedium)
+            Text(if (onSheet) tr("Across, the line measures") else tr("Across, the square measures"), style = MaterialTheme.typography.titleMedium)
             RulerDial(
                 valueMm = m.widthMm ?: m.expectedMm,
                 expectedMm = m.expectedMm,
                 unit = m.unit,
-                label = "across",
+                label = tr("across"),
                 onChange = { v -> c.updateMeasure { it.copy(widthMm = v) } },
                 onTapValue = { typing = TypeTarget.WIDTH },
             )
@@ -208,16 +210,16 @@ fun AdjustScreen(c: AppController, s: UiState) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
                     .toggleable(!m.heightSameAsWidth, role = Role.Switch) { on -> c.updateMeasure { it.copy(heightSameAsWidth = !on) } },
             ) {
-                Text("Top to bottom is different", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(tr("Top to bottom is different"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 Switch(!m.heightSameAsWidth, onCheckedChange = null)
             }
             if (!m.heightSameAsWidth) {
-                Text(if (onSheet) "Down, the line measures" else "Top to bottom, it measures", style = MaterialTheme.typography.titleMedium)
+                Text(if (onSheet) tr("Down, the line measures") else tr("Top to bottom, it measures"), style = MaterialTheme.typography.titleMedium)
                 RulerDial(
                     valueMm = m.heightMm ?: m.expectedMm,
                     expectedMm = m.expectedMm,
                     unit = m.unit,
-                    label = "top to bottom",
+                    label = tr("top to bottom"),
                     onChange = { v -> c.updateMeasure { it.copy(heightMm = v) } },
                     onTapValue = { typing = TypeTarget.HEIGHT },
                 )
@@ -234,9 +236,9 @@ fun AdjustScreen(c: AppController, s: UiState) {
         }
         TypeValueDialog(
             title = when (target) {
-                TypeTarget.EXPECTED -> "The square should be"
-                TypeTarget.WIDTH -> "Across, it measures"
-                TypeTarget.HEIGHT -> "Top to bottom, it measures"
+                TypeTarget.EXPECTED -> tr("The square should be")
+                TypeTarget.WIDTH -> tr("Across, it measures")
+                TypeTarget.HEIGHT -> tr("Top to bottom, it measures")
             },
             unit = m.unit,
             initialMm = current,
@@ -275,9 +277,9 @@ private fun ValueButton(text: String, description: String, onClick: () -> Unit) 
 private fun DifferenceNote(valueMm: Double, expectedMm: Double) {
     val ratio = valueMm / expectedMm - 1
     val text = when {
-        abs(ratio) < 0.003 -> "That's the right size."
-        ratio < 0 -> "That's ${LengthFormat.percent(ratio)} smaller than it should be."
-        else -> "That's ${LengthFormat.percent(ratio)} bigger than it should be."
+        abs(ratio) < 0.003 -> tr("That's the right size.")
+        ratio < 0 -> tr("That's {0} smaller than it should be.", localNumber(LengthFormat.percent(ratio)))
+        else -> tr("That's {0} bigger than it should be.", localNumber(LengthFormat.percent(ratio)))
     }
     Text(text, style = CaptionStyle, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
 }
@@ -320,7 +322,7 @@ fun RulerDial(
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         // The value: tap to type.
-        ValueButton(formatMeasure(valueMm, unit), "Measured $label: ${spokenMeasure(valueMm, unit)}. Tap to type.", onTapValue)
+        ValueButton(formatMeasure(valueMm, unit), tr("Measured {0}: {1}. Tap to type.", label, spokenMeasure(valueMm, unit)), onTapValue)
 
         // The ruler.
         val tickColor = MaterialTheme.colorScheme.onTertiaryContainer
@@ -332,11 +334,11 @@ fun RulerDial(
         Canvas(
             Modifier.fillMaxWidth().height(92.dp)
                 .semantics {
-                    contentDescription = "Ruler. Drag left or right to set what you measured $label."
+                    contentDescription = tr("Ruler. Drag left or right to set what you measured {0}.", label)
                     stateDescription = spokenMeasure(valueMm, unit)
                     customActions = listOf(
-                        CustomAccessibilityAction("Increase") { emit(currentValue + steps.smallMm); true },
-                        CustomAccessibilityAction("Decrease") { emit(currentValue - steps.smallMm); true },
+                        CustomAccessibilityAction(tr("Increase")) { emit(currentValue + steps.smallMm); true },
+                        CustomAccessibilityAction(tr("Decrease")) { emit(currentValue - steps.smallMm); true },
                     )
                 }
                 .pointerInput(unit, expectedMm) {
@@ -412,13 +414,13 @@ fun RulerDial(
             val tri = Path().apply { moveTo(cx - 14f, 0f); lineTo(cx + 14f, 0f); lineTo(cx, 18f); close() }
             drawPath(tri, markerColor)
         }
-        Text("Drag the ruler, or use the buttons. Dashed line = the right size.", style = CaptionStyle, textAlign = TextAlign.Center)
+        Text(tr("Drag the ruler, or use the buttons. Dashed line = the right size."), style = CaptionStyle, textAlign = TextAlign.Center)
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            StepButton("−${steps.bigLabel}", "Subtract ${steps.bigLabel}", Modifier.weight(1f)) { emit(currentValue - steps.bigMm) }
-            StepButton("−${steps.smallLabel}", "Subtract ${steps.smallLabel}", Modifier.weight(1f)) { emit(currentValue - steps.smallMm) }
-            StepButton("+${steps.smallLabel}", "Add ${steps.smallLabel}", Modifier.weight(1f)) { emit(currentValue + steps.smallMm) }
-            StepButton("+${steps.bigLabel}", "Add ${steps.bigLabel}", Modifier.weight(1f)) { emit(currentValue + steps.bigMm) }
+            StepButton("−${steps.bigLabel}", tr("Subtract {0}", steps.bigLabel), Modifier.weight(1f)) { emit(currentValue - steps.bigMm) }
+            StepButton("−${steps.smallLabel}", tr("Subtract {0}", steps.smallLabel), Modifier.weight(1f)) { emit(currentValue - steps.smallMm) }
+            StepButton("+${steps.smallLabel}", tr("Add {0}", steps.smallLabel), Modifier.weight(1f)) { emit(currentValue + steps.smallMm) }
+            StepButton("+${steps.bigLabel}", tr("Add {0}", steps.bigLabel), Modifier.weight(1f)) { emit(currentValue + steps.bigMm) }
         }
     }
 }
@@ -441,8 +443,8 @@ fun TypeValueDialog(title: String, unit: LengthUnit, initialMm: Double?, onDismi
             initialMm?.let {
                 when (unit) {
                     LengthUnit.INCH -> LengthFormat.inchFraction(it / 25.4)
-                    LengthUnit.MM -> LengthFormat.trim(it, 1)
-                    LengthUnit.CM -> LengthFormat.trim(it / 10, 2)
+                    LengthUnit.MM -> localNumber(LengthFormat.trim(it, 1))
+                    LengthUnit.CM -> localNumber(LengthFormat.trim(it / 10, 2))
                 }
             } ?: "",
         )
@@ -454,7 +456,7 @@ fun TypeValueDialog(title: String, unit: LengthUnit, initialMm: Double?, onDismi
         val parsed = MeasurementParser.parse(text)
         val mm = parsed?.toMm(unit)
         if (mm == null || mm <= 0 || mm > 2000) {
-            error = if (unit == LengthUnit.INCH) "Type a size like 2, 1 15/16 or 1.9" else "Type a size like 5 or 4.8"
+            error = if (unit == LengthUnit.INCH) tr("Type a size like 2, 1 15/16 or 1.9") else tr("Type a size like 5 or 4.8")
         } else {
             onDone(mm)
         }
@@ -469,14 +471,14 @@ fun TypeValueDialog(title: String, unit: LengthUnit, initialMm: Double?, onDismi
                     singleLine = true,
                     suffix = { Text(if (unit == LengthUnit.INCH) "in" else "cm") },
                     isError = error != null,
-                    supportingText = { Text(error ?: if (unit == LengthUnit.INCH) "Fractions are fine: 1 15/16" else "Use cm, e.g. 4.85 (or type 48.5 mm)") },
+                    supportingText = { Text(error ?: if (unit == LengthUnit.INCH) tr("Fractions are fine: 1 15/16") else tr("Use cm, e.g. 4.85 (or type 48.5 mm)")) },
                     keyboardOptions = KeyboardOptions(keyboardType = if (unit == LengthUnit.INCH) KeyboardType.Text else KeyboardType.Decimal, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { submit() }),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 )
             }
         },
-        confirmButton = { TextButton(onClick = ::submit, modifier = Modifier.heightIn(min = 48.dp)) { Text("OK") } },
-        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = ::submit, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("OK")) } },
+        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Cancel")) } },
     )
 }

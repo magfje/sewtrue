@@ -1,5 +1,6 @@
 package app.truesize.android
 
+import app.truesize.i18n.tr
 import android.app.Activity
 import android.content.Context
 import android.graphics.Bitmap
@@ -43,7 +44,7 @@ class AndroidSystemPrint(private val activity: () -> Activity?) : SystemPrintSer
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override suspend fun print(jobName: String, source: DocumentSource, plan: suspend (PaperSize) -> List<SheetPlan>): SystemPrintResult {
-        val act = activity() ?: return SystemPrintResult.Failed("The app isn't in front.")
+        val act = activity() ?: return SystemPrintResult.Failed(tr("The app isn't in front."))
         return withContext(Dispatchers.Main) {
             suspendCancellableCoroutine { cont ->
                 var lastPaper: PaperSize? = null
@@ -100,7 +101,7 @@ class AndroidSystemPrint(private val activity: () -> Activity?) : SystemPrintSer
                             val result = when {
                                 job == null -> SystemPrintResult.Cancelled
                                 job.isCancelled -> SystemPrintResult.Cancelled
-                                job.isFailed -> SystemPrintResult.Failed("The print service reported a problem.")
+                                job.isFailed -> SystemPrintResult.Failed(tr("The print service reported a problem."))
                                 job.isQueued || job.isStarted || job.isCompleted || job.isBlocked -> SystemPrintResult.Sent(lastPaper)
                                 else -> SystemPrintResult.Cancelled
                             }

@@ -1,5 +1,6 @@
 package app.truesize.ui
 
+import app.truesize.i18n.tr
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -31,6 +32,8 @@ import app.truesize.app.Step
 fun TrueSizeApp(controller: AppController, onPickFile: () -> Unit) {
     val s by controller.state.collectAsState()
     TrueSizeTheme(useMaterialYou = s.prefs.useMaterialYou) {
+      // Re-create the whole tree when the language changes so every tr() is evaluated again.
+      androidx.compose.runtime.key(s.prefs.language) {
         AnimatedContent(s.step, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "step") { step ->
             when (step) {
                 Step.ONBOARDING -> OnboardingScreen(controller, s)
@@ -65,7 +68,7 @@ fun TrueSizeApp(controller: AppController, onPickFile: () -> Unit) {
                     }
                 },
                 confirmButton = {
-                    if (busy.cancellable) TextButton(onClick = controller::cancelJob, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancel") }
+                    if (busy.cancellable) TextButton(onClick = controller::cancelJob, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Cancel")) }
                 },
             )
         }
@@ -78,13 +81,14 @@ fun TrueSizeApp(controller: AppController, onPickFile: () -> Unit) {
                     if (msg.actionLabel != null && msg.action != null) {
                         TextButton(onClick = { controller.dismissMessage(); msg.action.invoke() }, modifier = Modifier.heightIn(min = 48.dp)) { Text(msg.actionLabel) }
                     } else {
-                        TextButton(onClick = controller::dismissMessage, modifier = Modifier.heightIn(min = 48.dp)) { Text("OK") }
+                        TextButton(onClick = controller::dismissMessage, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("OK")) }
                     }
                 },
                 dismissButton = if (msg.actionLabel != null) ({
-                    TextButton(onClick = controller::dismissMessage, modifier = Modifier.heightIn(min = 48.dp)) { Text("Not now") }
+                    TextButton(onClick = controller::dismissMessage, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Not now")) }
                 }) else null,
             )
         }
+      }
     }
 }

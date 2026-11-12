@@ -1,5 +1,6 @@
 package app.truesize.ui
 
+import app.truesize.i18n.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
@@ -42,7 +43,7 @@ fun SheetPreview(
     margins: Margins,
     modifier: Modifier = Modifier,
     maxWidth: Dp = 320.dp,
-    description: String = "Preview of the printed page",
+    description: String = tr("Preview of the printed page"),
 ) {
     val image by produceState<ImageBitmap?>(null, sheet) {
         value = controller.renderPreview(sheet, 520)?.let { (px, w, h) -> pixelsToImageBitmap(px, w, h) }
@@ -100,7 +101,7 @@ fun PageThumbnail(controller: AppController, index: Int, modifier: Modifier = Mo
     val image by produceState<ImageBitmap?>(null, index) {
         value = controller.renderPagePreview(index, 200)?.let { (px, w, h) -> pixelsToImageBitmap(px, w, h) }
     }
-    Box(modifier.aspectRatio(ratio).border(1.dp, MaterialTheme.colorScheme.outlineVariant).semantics { contentDescription = "Page ${index + 1}" }) {
+    Box(modifier.aspectRatio(ratio).border(1.dp, MaterialTheme.colorScheme.outlineVariant).semantics { contentDescription = tr("Page {0}", index + 1) }) {
         image?.let { Image(it, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
     }
 }

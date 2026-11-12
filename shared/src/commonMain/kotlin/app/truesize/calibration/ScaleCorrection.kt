@@ -1,5 +1,7 @@
 package app.truesize.calibration
 
+import app.truesize.i18n.tr
+import app.truesize.i18n.localNumber
 import app.truesize.units.LengthFormat
 import kotlin.math.abs
 import kotlinx.serialization.Serializable
@@ -64,13 +66,13 @@ object CalibrationMath {
      * @param active the correction that was applied when the measured test page was printed
      */
     fun evaluate(x: AxisMeasurement, y: AxisMeasurement?, active: Correction): CalibrationOutcome {
-        if (x.expectedMm <= 0 || x.measuredMm <= 0) return CalibrationOutcome.Invalid("Please enter both sizes.")
-        if (y != null && (y.expectedMm <= 0 || y.measuredMm <= 0)) return CalibrationOutcome.Invalid("Please enter both sizes.")
+        if (x.expectedMm <= 0 || x.measuredMm <= 0) return CalibrationOutcome.Invalid(tr("Please enter both sizes."))
+        if (y != null && (y.expectedMm <= 0 || y.measuredMm <= 0)) return CalibrationOutcome.Invalid(tr("Please enter both sizes."))
 
         val px = x.printerScale(active.scaleX)
         val py = y?.printerScale(active.scaleY) ?: px
         if (px !in MIN_SCALE..MAX_SCALE || py !in MIN_SCALE..MAX_SCALE) {
-            return CalibrationOutcome.Invalid("Those numbers are too far apart. Please measure again.")
+            return CalibrationOutcome.Invalid(tr("Those numbers are too far apart. Please measure again."))
         }
         val proposed = Correction(1.0 / px, 1.0 / py)
         // What the person actually saw on paper with the active correction.
@@ -90,26 +92,29 @@ object CalibrationMath {
 
     /** Plain-language explanation for non-technical people. */
     fun describe(outcome: CalibrationOutcome): String = when (outcome) {
-        is CalibrationOutcome.AlreadyCorrect -> "Spot on! Your prints come out at exactly the right size."
-        is CalibrationOutcome.Corrected -> describeScales(outcome.printerScaleX, outcome.printerScaleY) + " We fixed that."
+        is CalibrationOutcome.AlreadyCorrect -> tr("Spot on! Your prints come out at exactly the right size.")
+        is CalibrationOutcome.Corrected -> describeScales(outcome.printerScaleX, outcome.printerScaleY) + " " + tr("We fixed that.")
         is CalibrationOutcome.Suspicious -> describeScales(outcome.printerScaleX, outcome.printerScaleY)
         is CalibrationOutcome.Invalid -> outcome.reason
     }
 
     fun describeScales(px: Double, py: Double): String {
         val sameish = abs(px - py) < TOLERANCE
+        fun pct(scale: Double) = localNumber(LengthFormat.percent(scale - 1))
         return if (sameish) {
             val avg = (px + py) / 2
-            "Your printer was ${verb(avg)} pages by ${LengthFormat.percent(avg - 1)}."
+            when {
+                abs(avg - 1) < TOLERANCE -> tr("Your printer was printing at the right size.")
+                avg < 1 -> tr("Your printer was shrinking pages by {0}.", pct(avg))
+                else -> tr("Your printer was enlarging pages by {0}.", pct(avg))
+            }
+        } else if (px < 1 && py < 1) {
+            tr("Your printer was shrinking pages by {0} across and {1} top to bottom.", pct(px), pct(py))
+        } else if (px > 1 && py > 1) {
+            tr("Your printer was enlarging pages by {0} across and {1} top to bottom.", pct(px), pct(py))
         } else {
-            "Your printer was ${verb(px)} pages by ${LengthFormat.percent(px - 1)} across " +
-                "and ${verb(py)} them by ${LengthFormat.percent(py - 1)} top to bottom."
+            fun signed(scale: Double) = (if (scale < 1) "−" else "+") + pct(scale)
+            tr("Your printer was changing the size by {0} across and {1} top to bottom.", signed(px), signed(py))
         }
-    }
-
-    private fun verb(scale: Double) = when {
-        abs(scale - 1) < TOLERANCE -> "keeping"
-        scale < 1 -> "shrinking"
-        else -> "enlarging"
     }
 }

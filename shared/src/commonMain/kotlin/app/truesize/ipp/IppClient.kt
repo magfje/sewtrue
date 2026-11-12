@@ -1,5 +1,6 @@
 package app.truesize.ipp
 
+import app.truesize.i18n.tr
 import io.ktor.client.HttpClient
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -47,13 +48,13 @@ class IppClient(private val http: HttpClient) {
         }
         val response = http.post(url) { setBody(body) }
         if (response.status != HttpStatusCode.OK) {
-            throw IppException("Printer answered HTTP ${response.status.value}")
+            throw IppException(tr("The printer gave an unexpected answer (HTTP {0}).", response.status.value))
         }
         val bytes = response.bodyAsBytes()
         val msg = try {
             IppDecoder.decode(bytes)
         } catch (e: IppFormatException) {
-            throw IppException("Printer sent an unreadable answer: ${e.message}")
+            throw IppException(tr("The printer sent an answer we couldn't read."))
         }
         if (msg.requestId != request.requestId) {
             // Some printers echo 0; tolerate but don't accept a different non-zero id silently.
@@ -65,7 +66,7 @@ class IppClient(private val http: HttpClient) {
     suspend fun getPrinterAttributes(printerUri: String): PrinterCapabilities {
         val response = send(printerUri, IppRequests.getPrinterAttributes(printerUri, newRequestId()))
         if (!IppStatus.isSuccess(response.code)) {
-            throw IppException("Printer refused to describe itself (status 0x${response.code.toString(16)})", response.code, response)
+            throw IppException(tr("The printer wouldn't tell us what it can do (code 0x{0}).", response.code.toString(16)), response.code, response)
         }
         return PrinterCapabilities.fromResponse(response)
     }

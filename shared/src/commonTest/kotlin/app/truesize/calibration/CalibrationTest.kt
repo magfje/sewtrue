@@ -12,6 +12,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CalibrationTest {
+    init { app.truesize.i18n.I18n.language = app.truesize.i18n.AppLanguage.ENGLISH }
     private fun near(a: Double, b: Double, eps: Double = 1e-6) = assertTrue(abs(a - b) < eps, "$a != $b")
 
     @Test

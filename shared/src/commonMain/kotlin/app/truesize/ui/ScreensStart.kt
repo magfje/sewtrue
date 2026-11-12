@@ -1,5 +1,7 @@
 package app.truesize.ui
 
+import app.truesize.i18n.localNumber
+import app.truesize.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,9 +81,9 @@ private data class OnboardingCard(val title: String, val text: String, val art: 
 @Composable
 fun OnboardingScreen(c: AppController, s: UiState) {
     val cards = listOf(
-        OnboardingCard("Patterns at their true size", "Phones often shrink pages a little when printing. For sewing, even 4% matters. TrueSize prints every page at exactly 100%.") { PatternIllustration(size = 220.dp) },
-        OnboardingCard("Straight to your printer", "We talk to your Wi-Fi printer directly (Canon PIXMA, MAXIFY and most others) and ask it not to resize anything.") { PrinterIllustration(size = 220.dp) },
-        OnboardingCard("Check once with a ruler", "Print one test page and measure the square. If it's off, tell us the number and we'll fix it for every print after.") { MeasureIllustration(size = 220.dp) },
+        OnboardingCard(tr("Patterns at their true size"), tr("Phones often shrink pages a little when printing. For sewing, even 4% matters. TrueSize prints every page at exactly 100%.")) { PatternIllustration(size = 220.dp) },
+        OnboardingCard(tr("Straight to your printer"), tr("We talk to your Wi-Fi printer directly (Canon PIXMA, MAXIFY and most others) and ask it not to resize anything.")) { PrinterIllustration(size = 220.dp) },
+        OnboardingCard(tr("Check once with a ruler"), tr("Print one test page and measure the square. If it's off, tell us the number and we'll fix it for every print after.")) { MeasureIllustration(size = 220.dp) },
     )
     var setupPaper by remember { mutableStateOf(s.prefs.defaultPaper) }
     var setupImperial by remember { mutableStateOf(s.prefs.imperial) }
@@ -93,7 +95,7 @@ fun OnboardingScreen(c: AppController, s: UiState) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 // Skip jumps to the setup card: the defaults matter.
-                if (pager.currentPage < pageCount - 1) QuietButton("Skip", { scope.launch { pager.animateScrollToPage(pageCount - 1) } })
+                if (pager.currentPage < pageCount - 1) QuietButton(tr("Skip"), { scope.launch { pager.animateScrollToPage(pageCount - 1) } })
             }
             HorizontalPager(pager, Modifier.weight(1f)) { page ->
                 if (page == cards.size) {
@@ -119,7 +121,7 @@ fun OnboardingScreen(c: AppController, s: UiState) {
                 }
             }
             val last = pager.currentPage == pageCount - 1
-            BigButton(if (last) "Save and start" else "Next", {
+            BigButton(if (last) tr("Save and start") else tr("Next"), {
                 if (last) c.finishSetup(setupPaper, setupImperial) else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
             })
         }
@@ -136,34 +138,34 @@ fun HomeScreen(c: AppController, s: UiState, onPickFile: () -> Unit) {
         onBack = null,
         actions = {
             Box {
-                IconButton(onClick = { menu = true }, modifier = Modifier.size(48.dp)) { Icon(Icons.Rounded.MoreVert, contentDescription = "More options") }
+                IconButton(onClick = { menu = true }, modifier = Modifier.size(48.dp)) { Icon(Icons.Rounded.MoreVert, contentDescription = tr("More options")) }
                 DropdownMenu(menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("Settings") }, onClick = { menu = false; c.openSettings() })
-                    DropdownMenuItem(text = { Text("Show the intro again") }, onClick = { menu = false; c.showOnboarding() })
+                    DropdownMenuItem(text = { Text(tr("Settings")) }, onClick = { menu = false; c.openSettings() })
+                    DropdownMenuItem(text = { Text(tr("Show the intro again")) }, onClick = { menu = false; c.showOnboarding() })
                 }
             }
         },
     ) {
         CenteredIllustration { PatternIllustration(size = 220.dp) }
-        Text("Print your pattern at exactly the right size", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Text(tr("Print your pattern at exactly the right size"), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Text(
-            "Open a PDF pattern or a picture. We'll help you print a test page, check the square, and then print everything at true size.",
+            tr("Open a PDF pattern or a picture. We'll help you print a test page, check the square, and then print everything at true size."),
             style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth(),
         )
-        BigButton("Pick your pattern", onPickFile, icon = Icons.Rounded.FolderOpen)
-        SecondaryButton("Just check my printer", c::startCalibrationOnly, icon = Icons.Rounded.Straighten)
+        BigButton(tr("Pick your pattern"), onPickFile, icon = Icons.Rounded.FolderOpen)
+        SecondaryButton(tr("Just check my printer"), c::startCalibrationOnly, icon = Icons.Rounded.Straighten)
         val profiles = remember(s.profile) { c.profiles.all() }
         if (profiles.isNotEmpty()) {
             InfoCard(tone = Tone.GOOD, icon = Icons.Rounded.CheckCircle) {
-                Text("Calibrated printers", style = MaterialTheme.typography.titleMedium)
+                Text(tr("Calibrated printers"), style = MaterialTheme.typography.titleMedium)
                 profiles.forEach { p ->
                     val paper = PaperSize.byId(p.paperId)?.displayName ?: p.paperId
-                    Text("${p.printerName} · $paper · checked ${formatDate(p.lastVerifiedMillis)}", style = MaterialTheme.typography.bodyMedium)
+                    Text(tr("{0} · {1} · checked {2}", p.printerName, paper, formatDate(p.lastVerifiedMillis)), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
         Text(
-            "Tip: you can also share a PDF to TrueSize from your email or downloads.",
+            tr("Tip: you can also share a PDF to TrueSize from your email or downloads."),
             style = CaptionStyle, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -175,37 +177,37 @@ fun HomeScreen(c: AppController, s: UiState, onPickFile: () -> Unit) {
 fun ImageSizeScreen(c: AppController, s: UiState) {
     val info = s.doc?.imageInfo
     StepScaffold(
-        title = "How big is it?",
+        title = tr("How big is it?"),
         onBack = { c.back() },
         flowStep = FlowStep.PATTERN,
-        bottom = { BigButton("Continue", c::confirmImageSize, enabled = c.imageWidthMm(s) != null) },
+        bottom = { BigButton(tr("Continue"), c::confirmImageSize, enabled = c.imageWidthMm(s) != null) },
     ) {
-        Body("A picture doesn't know its real size. Tell us how wide it should be when printed.")
-        if (info != null) Text("Picture: ${info.widthPx} × ${info.heightPx} pixels", style = CaptionStyle)
+        Body(tr("A picture doesn't know its real size. Tell us how wide it should be when printed."))
+        if (info != null) Text(tr("Picture: {0} × {1} pixels", info.widthPx, info.heightPx), style = CaptionStyle)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = !s.imageByDpi, onClick = { c.setImageByDpi(false) }, label = { Text("Width") }, modifier = Modifier.heightIn(min = 48.dp))
-            FilterChip(selected = s.imageByDpi, onClick = { c.setImageByDpi(true) }, label = { Text("DPI (dots per inch)") }, modifier = Modifier.heightIn(min = 48.dp))
+            FilterChip(selected = !s.imageByDpi, onClick = { c.setImageByDpi(false) }, label = { Text(tr("Width")) }, modifier = Modifier.heightIn(min = 48.dp))
+            FilterChip(selected = s.imageByDpi, onClick = { c.setImageByDpi(true) }, label = { Text(tr("DPI (dots per inch)")) }, modifier = Modifier.heightIn(min = 48.dp))
         }
         if (!s.imageByDpi) {
             UnitPicker(s.imageUnit, c::setImageUnit)
             OutlinedTextField(
                 s.imageWidth, c::setImageWidth,
-                label = { Text("Printed width (${s.imageUnit.label})") },
-                placeholder = { Text(if (s.imageUnit == LengthUnit.INCH) "e.g. 8 1/2" else "e.g. 21") },
+                label = { Text(tr("Printed width ({0})", s.imageUnit.label)) },
+                placeholder = { Text(if (s.imageUnit == LengthUnit.INCH) tr("e.g. 8 1/2") else tr("e.g. 21")) },
                 singleLine = true, modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
             )
         } else {
             OutlinedTextField(
-                s.imageDpi, c::setImageDpi, label = { Text("DPI") }, placeholder = { Text("e.g. 300") },
+                s.imageDpi, c::setImageDpi, label = { Text("DPI") }, placeholder = { Text(tr("e.g. 300")) },
                 singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
-            Text("Scanned patterns are often 300 DPI. The pattern instructions may say.", style = CaptionStyle)
+            Text(tr("Scanned patterns are often 300 DPI. The pattern instructions may say."), style = CaptionStyle)
         }
         c.imageWidthMm(s)?.let { w ->
             val h = if (info != null) w * info.heightPx / info.widthPx else 0.0
             InfoCard(tone = Tone.GOOD) {
-                Text("It will print at ${LengthFormat.format(w, s.imageUnit)} × ${LengthFormat.format(h, s.imageUnit)}", style = MaterialTheme.typography.titleMedium)
+                Text(tr("It will print at {0} × {1}", localNumber(LengthFormat.format(w, s.imageUnit)), localNumber(LengthFormat.format(h, s.imageUnit))), style = MaterialTheme.typography.titleMedium)
             }
         }
     }
@@ -214,7 +216,7 @@ fun ImageSizeScreen(c: AppController, s: UiState) {
 @Composable
 fun UnitPicker(unit: LengthUnit, onChange: (LengthUnit) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(LengthUnit.CM to "cm", LengthUnit.MM to "mm", LengthUnit.INCH to "inches").forEach { (u, label) ->
+        listOf(LengthUnit.CM to "cm", LengthUnit.MM to "mm", LengthUnit.INCH to tr("inches")).forEach { (u, label) ->
             FilterChip(
                 selected = unit == u, onClick = { onChange(u) }, label = { Text(label, style = MaterialTheme.typography.titleMedium) },
                 modifier = Modifier.heightIn(min = 48.dp),
@@ -229,16 +231,16 @@ fun UnitPicker(unit: LengthUnit, onChange: (LengthUnit) -> Unit) {
 fun LayersScreen(c: AppController, s: UiState) {
     val layers = s.doc?.layers ?: emptyList()
     StepScaffold(
-        title = "Choose your sizes",
+        title = tr("Choose your sizes"),
         onBack = { c.back() },
         flowStep = FlowStep.PATTERN,
-        bottom = { BigButton("Continue with ${s.selectedLayers.size} selected", c::confirmLayers, enabled = s.selectedLayers.isNotEmpty()) },
+        bottom = { BigButton(tr("Continue with {0} selected", s.selectedLayers.size), c::confirmLayers, enabled = s.selectedLayers.isNotEmpty()) },
     ) {
-        Body("This pattern has its sizes on separate layers. Tick only the sizes you need: less ink, and the lines are easier to follow.")
-        Text("Keep layers like \"Info\" or \"Text\" ticked — they hold labels and the test square.", style = CaptionStyle)
+        Body(tr("This pattern has its sizes on separate layers. Tick only the sizes you need: less ink, and the lines are easier to follow."))
+        Text(tr("Keep layers like \"Info\" or \"Text\" ticked — they hold labels and the test square."), style = CaptionStyle)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            QuietButton("Select all", { c.setAllLayers(true) })
-            QuietButton("Clear", { c.setAllLayers(false) })
+            QuietButton(tr("Select all"), { c.setAllLayers(true) })
+            QuietButton(tr("Clear"), { c.setAllLayers(false) })
         }
         layers.forEach { layer ->
             val checked = layer.ref in s.selectedLayers
@@ -265,49 +267,49 @@ fun LayersScreen(c: AppController, s: UiState) {
 fun PrinterScreen(c: AppController, s: UiState) {
     var showAdd by remember { mutableStateOf(false) }
     StepScaffold(
-        title = "Choose your printer",
+        title = tr("Choose your printer"),
         onBack = { c.back() },
         flowStep = FlowStep.PRINTER,
         actions = {
-            IconButton(onClick = c::refreshPrinters, modifier = Modifier.size(48.dp)) { Icon(Icons.Rounded.Refresh, contentDescription = "Search again") }
+            IconButton(onClick = c::refreshPrinters, modifier = Modifier.size(48.dp)) { Icon(Icons.Rounded.Refresh, contentDescription = tr("Search again")) }
         },
-        bottom = { BigButton("Continue", c::continueFromPrinter, enabled = s.selectedPrinterId != null) },
+        bottom = { BigButton(tr("Continue"), c::continueFromPrinter, enabled = s.selectedPrinterId != null) },
     ) {
         if (s.printers.isEmpty()) {
             InfoCard(icon = Icons.Rounded.WifiFind) {
-                Text(if (s.searching) "Looking for printers on your Wi-Fi…" else "No printers found yet", style = MaterialTheme.typography.titleMedium)
-                Text("Make sure the printer is switched on and connected to the same Wi-Fi as this phone. This can take a few seconds.", style = MaterialTheme.typography.bodyMedium)
+                Text(if (s.searching) tr("Looking for printers on your Wi-Fi…") else tr("No printers found yet"), style = MaterialTheme.typography.titleMedium)
+                Text(tr("Make sure the printer is switched on and connected to the same Wi-Fi as this phone. This can take a few seconds."), style = MaterialTheme.typography.bodyMedium)
                 if (s.searching) CircularProgressIndicator(Modifier.size(28.dp).padding(top = 4.dp))
             }
         } else {
-            Text(if (s.searching) "Printers on your Wi-Fi (still looking…)" else "Printers on your Wi-Fi", style = MaterialTheme.typography.titleMedium)
+            Text(if (s.searching) tr("Printers on your Wi-Fi (still looking…)") else tr("Printers on your Wi-Fi"), style = MaterialTheme.typography.titleMedium)
         }
         s.printers.forEach { p ->
             ChoiceCard(
                 title = p.name,
-                subtitle = listOfNotNull(p.makeAndModel?.takeIf { it != p.name }, if (p.manual) "Added by address ${p.host}" else null).joinToString(" · ").ifEmpty { null },
+                subtitle = listOfNotNull(p.makeAndModel?.takeIf { it != p.name }, if (p.manual) tr("Added by address {0}", p.host) else null).joinToString(" · ").ifEmpty { null },
                 selected = s.selectedPrinterId == p.id,
                 onSelect = { c.selectPrinter(p.id) },
                 icon = Icons.Rounded.Print,
                 badge = if (p.isCanon) "Canon" else null,
                 trailing = if (p.manual) ({
                     IconButton(onClick = { c.removeManualPrinter(p.id) }, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Rounded.Delete, contentDescription = "Forget ${p.name}")
+                        Icon(Icons.Rounded.Delete, contentDescription = tr("Forget {0}", p.name))
                     }
                 }) else null,
             )
         }
-        SecondaryButton("Printer not listed? Add it by address", { showAdd = true }, icon = Icons.Rounded.Add)
+        SecondaryButton(tr("Printer not listed? Add it by address"), { showAdd = true }, icon = Icons.Rounded.Add)
         ChoiceCard(
-            title = "Use the phone's print dialog",
-            subtitle = "Works with any printer app. It may shrink pages, so we'll measure and correct.",
+            title = tr("Use the phone's print dialog"),
+            subtitle = tr("Works with any printer app. It may shrink pages, so we'll measure and correct."),
             selected = s.selectedPrinterId == SYSTEM_PRINTER_ID,
             onSelect = { c.selectPrinter(SYSTEM_PRINTER_ID) },
             icon = Icons.Rounded.PhoneAndroid,
         )
 
         Spacer(Modifier.height(4.dp))
-        Text("Paper in the printer", style = MaterialTheme.typography.titleMedium)
+        Text(tr("Paper in the printer"), style = MaterialTheme.typography.titleMedium)
         PaperPicker(s.paper, c::selectPaper)
         if (s.pageSizes.isNotEmpty()) PaperMismatchHint(s)
     }
@@ -323,7 +325,7 @@ fun PaperPicker(paper: PaperSize, onSelect: (PaperSize) -> Unit) {
         }
         Box {
             val other = paper != PaperSize.A4 && paper != PaperSize.LETTER
-            FilterChip(selected = other, onClick = { more = true }, label = { Text(if (other) paper.displayName else "Other…", style = MaterialTheme.typography.titleMedium) }, modifier = Modifier.heightIn(min = 48.dp))
+            FilterChip(selected = other, onClick = { more = true }, label = { Text(if (other) paper.displayName else tr("Other…"), style = MaterialTheme.typography.titleMedium) }, modifier = Modifier.heightIn(min = 48.dp))
             DropdownMenu(more, onDismissRequest = { more = false }) {
                 PaperSize.HOME.filter { it != PaperSize.A4 && it != PaperSize.LETTER }.forEach { p ->
                     DropdownMenuItem(text = { Text(p.displayName) }, onClick = { more = false; onSelect(p) })
@@ -337,15 +339,15 @@ fun PaperPicker(paper: PaperSize, onSelect: (PaperSize) -> Unit) {
 private fun PaperMismatchHint(s: UiState) {
     val first = s.pageSizes.first()
     val fit = PrintPlanner.classify(first, s.paper)
-    val pageName = PaperSize.match(first)?.displayName ?: "${LengthFormat.trim(first.width, 0)} × ${LengthFormat.trim(first.height, 0)} mm"
+    val pageName = PaperSize.match(first)?.displayName ?: tr("{0} × {1} mm", LengthFormat.trim(first.width, 0), LengthFormat.trim(first.height, 0))
     when (fit) {
         PageFit.CROPPED -> InfoCard(tone = Tone.WARN) {
-            Text("The pattern is $pageName, your paper is ${s.paper.displayName}", style = MaterialTheme.typography.titleMedium)
-            Text("We'll keep it at 100% and centre it, so a few millimetres at the edges get cut off. That's usually just the margin.", style = MaterialTheme.typography.bodyMedium)
+            Text(tr("The pattern is {0}, your paper is {1}", pageName, s.paper.displayName), style = MaterialTheme.typography.titleMedium)
+            Text(tr("We'll keep it at 100% and centre it, so a few millimetres at the edges get cut off. That's usually just the margin."), style = MaterialTheme.typography.bodyMedium)
         }
         PageFit.TILED -> InfoCard(tone = Tone.ACCENT) {
-            Text("Big pattern pages ($pageName)", style = MaterialTheme.typography.titleMedium)
-            Text("We'll split them onto ${s.paper.displayName} sheets with overlap and marks so you can tape them together.", style = MaterialTheme.typography.bodyMedium)
+            Text(tr("Big pattern pages ({0})", pageName), style = MaterialTheme.typography.titleMedium)
+            Text(tr("We'll split them onto {0} sheets with overlap and marks so you can tape them together.", s.paper.displayName), style = MaterialTheme.typography.bodyMedium)
         }
         else -> {}
     }
@@ -356,19 +358,19 @@ fun AddPrinterDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
     var text by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add printer by address") },
+        title = { Text(tr("Add printer by address")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("You can find the printer's IP address on its screen under Wi-Fi or network settings, for example 192.168.1.23.")
+                Text(tr("You can find the printer's IP address on its screen under Wi-Fi or network settings, for example 192.168.1.23."))
                 OutlinedTextField(
-                    text, { text = it }, label = { Text("Printer address") }, singleLine = true,
+                    text, { text = it }, label = { Text(tr("Printer address")) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Printer address" },
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = tr("Printer address") },
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { onAdd(text) }, enabled = text.isNotBlank(), modifier = Modifier.heightIn(min = 48.dp)) { Text("Add") } },
-        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = { onAdd(text) }, enabled = text.isNotBlank(), modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Add")) } },
+        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Cancel")) } },
     )
 }
 
@@ -382,8 +384,8 @@ private fun SetupCard(paper: PaperSize, onPaper: (PaperSize) -> Unit, imperial: 
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
         CenteredIllustration { PrinterIllustration(size = 150.dp) }
-        Text("Your setup", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        Text("You can change these any time in Settings.", style = CaptionStyle, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Text(tr("Your setup"), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Text(tr("You can change these any time in Settings."), style = CaptionStyle, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         DefaultsEditor(paper, onPaper, imperial, onImperial)
     }
 }
@@ -391,23 +393,33 @@ private fun SetupCard(paper: PaperSize, onPaper: (PaperSize) -> Unit, imperial: 
 /** Paper + units pickers, shared by the setup card and Settings. */
 @Composable
 fun DefaultsEditor(paper: PaperSize, onPaper: (PaperSize) -> Unit, imperial: Boolean, onImperial: (Boolean) -> Unit) {
-    Text("Paper in your printer", style = MaterialTheme.typography.titleMedium)
+    Text(tr("Paper in your printer"), style = MaterialTheme.typography.titleMedium)
     PaperPicker(paper, onPaper)
-    Text("Your ruler or tape measure", style = MaterialTheme.typography.titleMedium)
+    Text(tr("Your ruler or tape measure"), style = MaterialTheme.typography.titleMedium)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ChoiceCard("Metric", "Centimetres and millimetres", selected = !imperial, onSelect = { onImperial(false) }, icon = Icons.Rounded.Straighten)
-        ChoiceCard("Imperial", "Inches, with fractions like 1/8 and 1/16", selected = imperial, onSelect = { onImperial(true) }, icon = Icons.Rounded.Straighten)
+        ChoiceCard(tr("Metric"), tr("Centimetres and millimetres"), selected = !imperial, onSelect = { onImperial(false) }, icon = Icons.Rounded.Straighten)
+        ChoiceCard(tr("Imperial"), tr("Inches, with fractions like 1/8 and 1/16"), selected = imperial, onSelect = { onImperial(true) }, icon = Icons.Rounded.Straighten)
     }
 }
 
 @Composable
 fun SettingsScreen(c: AppController, s: UiState) {
-    StepScaffold(title = "Settings", onBack = { c.back() }) {
+    StepScaffold(title = tr("Settings"), onBack = { c.back() }) {
+        Text(tr("Language"), style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(
+                app.truesize.i18n.AppLanguage.SYSTEM to tr("Phone's language"),
+                app.truesize.i18n.AppLanguage.NORWEGIAN to "Norsk",
+                app.truesize.i18n.AppLanguage.ENGLISH to "English",
+            ).forEach { (lang, label) ->
+                FilterChip(selected = s.prefs.language == lang, onClick = { c.setLanguage(lang) }, label = { Text(label, style = MaterialTheme.typography.titleMedium) }, modifier = Modifier.heightIn(min = 48.dp))
+            }
+        }
         DefaultsEditor(s.prefs.defaultPaper, c::setDefaultPaper, s.prefs.imperial, c::setImperial)
-        Text("You can still pick a different paper for a single print on the printer screen.", style = CaptionStyle)
+        Text(tr("You can still pick a different paper for a single print on the printer screen."), style = CaptionStyle)
         androidx.compose.material3.HorizontalDivider()
-        SettingSwitch("Use wallpaper colours (Material You)", "Instead of TrueSize's own colours.", s.prefs.useMaterialYou, c::setMaterialYou)
-        SecondaryButton("Show the intro again", c::showOnboarding)
-        SecondaryButton("Advanced (printer details, calibration)", c::openAdvanced)
+        SettingSwitch(tr("Use wallpaper colours (Material You)"), tr("Instead of TrueSize's own colours."), s.prefs.useMaterialYou, c::setMaterialYou)
+        SecondaryButton(tr("Show the intro again"), c::showOnboarding)
+        SecondaryButton(tr("Advanced (printer details, calibration)"), c::openAdvanced)
     }
 }

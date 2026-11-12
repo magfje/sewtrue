@@ -1,5 +1,6 @@
 package app.truesize.ipp
 
+import app.truesize.i18n.tr
 import app.truesize.paper.Margins
 import app.truesize.paper.PaperSize
 import app.truesize.paper.SizeMm
@@ -150,14 +151,14 @@ data class PrinterCapabilities(
     fun friendlyState(): String? {
         val reasons = stateReasons.filter { it != "none" }
         return when {
-            reasons.any { it.startsWith("media-empty") || it.startsWith("media-needed") } -> "Out of paper"
-            reasons.any { it.startsWith("media-jam") } -> "Paper is stuck"
-            reasons.any { it.startsWith("marker-supply-empty") || it.startsWith("toner-empty") } -> "Out of ink"
-            reasons.any { it.startsWith("marker-supply-low") || it.startsWith("toner-low") } -> "Ready (ink is low)"
-            reasons.any { it.startsWith("door-open") || it.startsWith("cover-open") } -> "A cover is open"
-            state == 5 -> "Paused"
-            state == 4 -> "Busy printing"
-            state == 3 -> "Ready"
+            reasons.any { it.startsWith("media-empty") || it.startsWith("media-needed") } -> tr("Out of paper")
+            reasons.any { it.startsWith("media-jam") } -> tr("Paper is stuck")
+            reasons.any { it.startsWith("marker-supply-empty") || it.startsWith("toner-empty") } -> tr("Out of ink")
+            reasons.any { it.startsWith("marker-supply-low") || it.startsWith("toner-low") } -> tr("Ready (ink is low)")
+            reasons.any { it.startsWith("door-open") || it.startsWith("cover-open") } -> tr("A cover is open")
+            state == 5 -> tr("Paused")
+            state == 4 -> tr("Busy printing")
+            state == 3 -> tr("Ready")
             else -> null
         }
     }

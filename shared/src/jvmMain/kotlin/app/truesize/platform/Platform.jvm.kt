@@ -43,4 +43,11 @@ actual object Zlib {
 
 actual fun currentTimeMillis(): Long = System.currentTimeMillis()
 
-actual fun formatDate(epochMillis: Long): String = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(epochMillis))
+actual fun formatDate(epochMillis: Long): String {
+    val locale = when (app.truesize.i18n.I18n.language) {
+        app.truesize.i18n.AppLanguage.NORWEGIAN -> java.util.Locale.forLanguageTag("nb-NO")
+        app.truesize.i18n.AppLanguage.ENGLISH -> java.util.Locale.ENGLISH
+        app.truesize.i18n.AppLanguage.SYSTEM -> java.util.Locale.getDefault()
+    }
+    return DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(epochMillis))
+}

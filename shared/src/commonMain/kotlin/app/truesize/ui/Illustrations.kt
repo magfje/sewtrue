@@ -1,5 +1,6 @@
 package app.truesize.ui
 
+import app.truesize.i18n.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -60,7 +61,7 @@ private fun DrawScope.sheet(x: Float, y: Float, w: Float, h: Float, p: Palette, 
 
 /** A pattern sheet with a dashed pattern piece and a pair of scissors. */
 @Composable
-fun PatternIllustration(modifier: Modifier = Modifier, size: Dp = 200.dp) = Illustration("Sewing pattern", size, modifier) { p ->
+fun PatternIllustration(modifier: Modifier = Modifier, size: Dp = 200.dp) = Illustration(tr("Sewing pattern"), size, modifier) { p ->
     val w = this.size.width
     blob(p.primaryLight)
     sheet(w * 0.24f, w * 0.16f, w * 0.52f, w * 0.68f, p, -6f)
@@ -93,7 +94,7 @@ fun PatternIllustration(modifier: Modifier = Modifier, size: Dp = 200.dp) = Illu
 
 /** A friendly printer with a page coming out. */
 @Composable
-fun PrinterIllustration(modifier: Modifier = Modifier, size: Dp = 180.dp) = Illustration("Printer", size, modifier) { p ->
+fun PrinterIllustration(modifier: Modifier = Modifier, size: Dp = 180.dp) = Illustration(tr("Printer"), size, modifier) { p ->
     val w = this.size.width
     blob(p.secondaryLight)
     // paper in
@@ -109,7 +110,7 @@ fun PrinterIllustration(modifier: Modifier = Modifier, size: Dp = 180.dp) = Illu
 
 /** A ruler measuring a square. */
 @Composable
-fun MeasureIllustration(modifier: Modifier = Modifier, size: Dp = 180.dp) = Illustration("Ruler measuring the test square", size, modifier) { p ->
+fun MeasureIllustration(modifier: Modifier = Modifier, size: Dp = 180.dp) = Illustration(tr("Ruler measuring the test square"), size, modifier) { p ->
     val w = this.size.width
     blob(p.primaryLight)
     sheet(w * 0.18f, w * 0.14f, w * 0.64f, w * 0.72f, p)
@@ -127,7 +128,7 @@ fun MeasureIllustration(modifier: Modifier = Modifier, size: Dp = 180.dp) = Illu
 
 /** A big check with a few confetti dots. */
 @Composable
-fun SuccessIllustration(modifier: Modifier = Modifier, size: Dp = 160.dp) = Illustration("Success", size, modifier) { p ->
+fun SuccessIllustration(modifier: Modifier = Modifier, size: Dp = 160.dp) = Illustration(tr("Success"), size, modifier) { p ->
     val w = this.size.width
     blob(p.secondaryLight)
     drawCircle(p.secondary, w * 0.24f, Offset(w * 0.5f, w * 0.5f))
@@ -145,7 +146,7 @@ fun SuccessIllustration(modifier: Modifier = Modifier, size: Dp = 160.dp) = Illu
 
 /** Two sheets taped together: tiling. */
 @Composable
-fun TilesIllustration(modifier: Modifier = Modifier, size: Dp = 120.dp) = Illustration("Pages taped together", size, modifier) { p ->
+fun TilesIllustration(modifier: Modifier = Modifier, size: Dp = 120.dp) = Illustration(tr("Pages taped together"), size, modifier) { p ->
     val w = this.size.width
     blob(p.primaryLight)
     sheet(w * 0.14f, w * 0.2f, w * 0.38f, w * 0.52f, p)

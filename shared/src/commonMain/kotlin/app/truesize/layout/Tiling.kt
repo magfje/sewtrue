@@ -1,5 +1,6 @@
 package app.truesize.layout
 
+import app.truesize.i18n.tr
 import app.truesize.paper.Margins
 import app.truesize.paper.PaperSize
 import app.truesize.paper.RectMm
@@ -126,10 +127,10 @@ object TilePlanner {
         val topY = max(5.0, a.top - textH - 1.2)
         overlays.add(Overlay.Text("${tile.label}  $pageLabel", a.left, topY, textH, anchored = true))
         val neighbours = buildList {
-            if (hasAbove) add("UP: ${label(tile.row - 1, tile.col)}")
-            if (hasLeft) add("LEFT: ${label(tile.row, tile.col - 1)}")
-            if (hasRight) add("RIGHT: ${label(tile.row, tile.col + 1)}")
-            if (hasBelow) add("DOWN: ${label(tile.row + 1, tile.col)}")
+            if (hasAbove) add(tr("UP: {0}", label(tile.row - 1, tile.col)))
+            if (hasLeft) add(tr("LEFT: {0}", label(tile.row, tile.col - 1)))
+            if (hasRight) add(tr("RIGHT: {0}", label(tile.row, tile.col + 1)))
+            if (hasBelow) add(tr("DOWN: {0}", label(tile.row + 1, tile.col)))
         }.joinToString("  ")
         val bottomY = min(grid.paper.heightMm - 6.0 - textH * 0.8, a.bottom + 1.2)
         overlays.add(Overlay.Text(neighbours, a.left, bottomY, textH * 0.8, grey, anchored = true))
@@ -154,9 +155,9 @@ object TilePlanner {
     fun assemblyMap(grid: TileGrid, printed: Set<Pair<Int, Int>>, pageLabel: String): SheetPlan {
         val paper = grid.paper
         val overlays = ArrayList<Overlay>()
-        overlays.add(Overlay.Text("HOW TO PUT $pageLabel TOGETHER", paper.widthMm / 2, 15.0, 5.0, centered = true))
-        overlays.add(Overlay.Text("LINE UP THE CROSSES. TAPE ALONG THE DASHED LINES.", paper.widthMm / 2, 24.0, 3.0, 0xFF555555.toInt(), centered = true))
-        overlays.add(Overlay.Text("GREY SQUARES WERE EMPTY AND NOT PRINTED.", paper.widthMm / 2, 30.0, 3.0, 0xFF555555.toInt(), centered = true))
+        overlays.add(Overlay.Text(tr("HOW TO PUT {0} TOGETHER", pageLabel), paper.widthMm / 2, 15.0, 5.0, centered = true))
+        overlays.add(Overlay.Text(tr("LINE UP THE CROSSES. TAPE ALONG THE DASHED LINES."), paper.widthMm / 2, 24.0, 3.0, 0xFF555555.toInt(), centered = true))
+        overlays.add(Overlay.Text(tr("GREY SQUARES WERE EMPTY AND NOT PRINTED."), paper.widthMm / 2, 30.0, 3.0, 0xFF555555.toInt(), centered = true))
         val box = RectMm(15.0, 40.0, paper.widthMm - 30.0, paper.heightMm - 60.0)
         val unit = min(box.width / grid.pageSize.width, box.height / grid.pageSize.height)
         val mapW = grid.pageSize.width * unit
@@ -179,9 +180,9 @@ object TilePlanner {
             }
         }
         val printedCount = printed.size
-        val summary = "$printedCount SHEETS TO PRINT, ${grid.count - printedCount} EMPTY ONES SKIPPED"
+        val summary = tr("{0} SHEETS TO PRINT, {1} EMPTY ONES SKIPPED", printedCount, grid.count - printedCount)
         overlays.add(Overlay.Text(summary, paper.widthMm / 2, min(paper.heightMm - 14.0, top + mapH + 8.0), 3.0, centered = true))
-        return SheetPlan(paper.size, emptyList(), overlays, kind = SheetKind.MAP, label = "Map for $pageLabel", sourcePage = grid.pageIndex)
+        return SheetPlan(paper.size, emptyList(), overlays, kind = SheetKind.MAP, label = tr("Map for {0}", pageLabel.lowercase().replaceFirstChar { it.uppercase() }), sourcePage = grid.pageIndex)
     }
 
     /** Width check used by the text layout above (exposed for tests). */

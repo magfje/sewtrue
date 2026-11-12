@@ -1,5 +1,6 @@
 package app.truesize.android
 
+import app.truesize.i18n.tr
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -104,11 +105,11 @@ class AndroidDocumentLoader(private val context: Context) : DocumentLoader {
         val uri = Uri.parse(ref.uri)
         try {
             context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                ?: throw IllegalStateException("Couldn't open ${ref.name}")
+                ?: throw IllegalStateException(tr("Couldn't open {0}.", ref.name))
         } catch (e: SecurityException) {
-            throw IllegalStateException("We weren't allowed to open ${ref.name}. Try \"Pick your pattern\" and choose the file there.")
+            throw IllegalStateException(tr("We weren't allowed to open {0}. Try \"Pick your pattern\" and choose the file there.", ref.name))
         } catch (e: java.io.FileNotFoundException) {
-            throw IllegalStateException("${ref.name} couldn't be found. It may have been moved or deleted.")
+            throw IllegalStateException(tr("{0} couldn't be found. It may have been moved or deleted.", ref.name))
         }
     }
 
@@ -116,9 +117,9 @@ class AndroidDocumentLoader(private val context: Context) : DocumentLoader {
         val doc = try {
             pdfium.newDocument(bytes)
         } catch (e: io.legere.pdfiumandroid.PdfPasswordException) {
-            throw IllegalStateException("This PDF is protected with a password. Open it in another app, save an unlocked copy, and try again.")
+            throw IllegalStateException(tr("This PDF is protected with a password. Open it in another app, save an unlocked copy, and try again."))
         } catch (e: Exception) {
-            throw IllegalStateException("This file couldn't be opened as a PDF.")
+            throw IllegalStateException(tr("This file couldn't be opened as a PDF."))
         }
         return PdfiumDocumentSource(doc)
     }
@@ -126,7 +127,7 @@ class AndroidDocumentLoader(private val context: Context) : DocumentLoader {
     override suspend fun imageInfo(bytes: ByteArray): ImageInfo {
         val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
-        if (opts.outWidth <= 0) throw IllegalStateException("This file isn't a PDF or a picture we can read.")
+        if (opts.outWidth <= 0) throw IllegalStateException(tr("This file isn't a PDF or a picture we can read."))
         return ImageInfo(opts.outWidth, opts.outHeight, ImageDpi.read(bytes))
     }
 
@@ -139,7 +140,7 @@ class AndroidDocumentLoader(private val context: Context) : DocumentLoader {
         val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply {
             inSampleSize = sample
             inPreferredConfig = Bitmap.Config.ARGB_8888
-        }) ?: throw IllegalStateException("This picture couldn't be read.")
+        }) ?: throw IllegalStateException(tr("This picture couldn't be read."))
         ImageDocumentSource(bmp, widthMm)
     }
 }

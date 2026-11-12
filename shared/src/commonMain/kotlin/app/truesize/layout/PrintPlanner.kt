@@ -1,5 +1,6 @@
 package app.truesize.layout
 
+import app.truesize.i18n.tr
 import app.truesize.calibration.Correction
 import app.truesize.paper.Margins
 import app.truesize.paper.PaperSize
@@ -62,7 +63,7 @@ object PrintPlanner {
         return if (normal || turned) PageFit.CROPPED else PageFit.TILED
     }
 
-    fun planPage(source: DocumentSource, index: Int, options: PrintOptions, pageLabel: String = "PAGE ${index + 1}"): PagePlan {
+    fun planPage(source: DocumentSource, index: Int, options: PrintOptions, pageLabel: String = tr("PAGE {0}", index + 1)): PagePlan {
         val page = source.pageSize(index)
         val paper = options.paper
         val sheet = paper.size
@@ -71,11 +72,11 @@ object PrintPlanner {
         return when (val fit = classify(page, paper)) {
             PageFit.EXACT, PageFit.FITS -> {
                 val placement = Placement(index, src, (sheet.width - page.width) / 2, (sheet.height - page.height) / 2, full)
-                PagePlan(index, page, fit, listOf(SheetPlan(sheet, listOf(placement), correction = options.correction, label = "Page ${index + 1}", sourcePage = index)))
+                PagePlan(index, page, fit, listOf(SheetPlan(sheet, listOf(placement), correction = options.correction, label = tr("Page {0}", index + 1), sourcePage = index)))
             }
             PageFit.ROTATED -> {
                 val placement = Placement(index, src, (sheet.width - page.height) / 2, (sheet.height - page.width) / 2, full, rotateClockwise = true)
-                PagePlan(index, page, fit, listOf(SheetPlan(sheet, listOf(placement), correction = options.correction, label = "Page ${index + 1}", sourcePage = index)))
+                PagePlan(index, page, fit, listOf(SheetPlan(sheet, listOf(placement), correction = options.correction, label = tr("Page {0}", index + 1), sourcePage = index)))
             }
             PageFit.CROPPED -> {
                 // Choose the orientation that loses the least.
@@ -87,7 +88,7 @@ object PrintPlanner {
                 val placement = Placement(index, src, (sheet.width - w) / 2, (sheet.height - h) / 2, full, rotateClockwise = turn)
                 PagePlan(
                     index, page, fit,
-                    listOf(SheetPlan(sheet, listOf(placement), correction = options.correction, label = "Page ${index + 1}", sourcePage = index)),
+                    listOf(SheetPlan(sheet, listOf(placement), correction = options.correction, label = tr("Page {0}", index + 1), sourcePage = index)),
                     cropX = max(0.0, (w - sheet.width) / 2),
                     cropY = max(0.0, (h - sheet.height) / 2),
                 )
@@ -131,10 +132,10 @@ object PrintPlanner {
         val t = calibrationTargets(imperial)
         val w = paper.widthMm
         val o = ArrayList<Overlay>()
-        val unitLabel = if (imperial) "6 INCHES" else "15 CM"
-        val sqLabel = if (imperial) "2 IN" else "5 CM"
-        o.add(Overlay.Text("TRUESIZE TEST SHEET", w / 2, 14.0, 5.0, centered = true))
-        o.add(Overlay.Text("MEASURE THE LINES WITH A RULER", w / 2, 22.0, 3.0, 0xFF555555.toInt(), centered = true))
+        val unitLabel = if (imperial) tr("6 INCHES") else "15 CM"
+        val sqLabel = if (imperial) tr("2 IN") else "5 CM"
+        o.add(Overlay.Text(tr("TRUESIZE TEST SHEET"), w / 2, 14.0, 5.0, centered = true))
+        o.add(Overlay.Text(tr("MEASURE THE LINES WITH A RULER"), w / 2, 22.0, 3.0, 0xFF555555.toInt(), centered = true))
 
         // Horizontal line with ticks.
         val hx = (w - t.lineMm) / 2
@@ -148,7 +149,7 @@ object PrintPlanner {
             o.add(Overlay.Line(hx + x, hy - (if (major) 4.0 else 2.5), hx + x, hy + (if (major) 4.0 else 2.5), 0.25))
             x += step; i++
         }
-        o.add(Overlay.Text("THIS LINE: $unitLabel", w / 2, hy + 7.0, 3.5, centered = true))
+        o.add(Overlay.Text(tr("THIS LINE: {0}", unitLabel), w / 2, hy + 7.0, 3.5, centered = true))
 
         // Vertical line with ticks.
         val vx = 25.0
@@ -161,14 +162,14 @@ object PrintPlanner {
             o.add(Overlay.Line(vx - (if (major) 4.0 else 2.5), vy + y, vx + (if (major) 4.0 else 2.5), vy + y, 0.25))
             y += step; i++
         }
-        o.add(Overlay.Text("DOWN: $unitLabel", vx + 7.0, vy + t.lineMm / 2, 3.5))
+        o.add(Overlay.Text(tr("DOWN: {0}", unitLabel), vx + 7.0, vy + t.lineMm / 2, 3.5))
 
         // Square.
         val sx = w / 2 + 5.0
         val sy = 85.0
         o.add(Overlay.Rect(RectMm(sx, sy, t.squareMm, t.squareMm), 0.4))
-        o.add(Overlay.Text("$sqLabel SQUARE", sx + t.squareMm / 2, sy + t.squareMm + 4.0, 3.5, centered = true))
-        o.add(Overlay.Text("MEASURE FROM THE OUTSIDE EDGES", sx + t.squareMm / 2, sy + t.squareMm + 10.0, 2.5, 0xFF555555.toInt(), centered = true))
-        return SheetPlan(paper.size, emptyList(), o, correction, SheetKind.CALIBRATION, "Test sheet")
+        o.add(Overlay.Text(tr("{0} SQUARE", sqLabel), sx + t.squareMm / 2, sy + t.squareMm + 4.0, 3.5, centered = true))
+        o.add(Overlay.Text(tr("MEASURE FROM THE OUTSIDE EDGES"), sx + t.squareMm / 2, sy + t.squareMm + 10.0, 2.5, 0xFF555555.toInt(), centered = true))
+        return SheetPlan(paper.size, emptyList(), o, correction, SheetKind.CALIBRATION, tr("Test sheet"))
     }
 }

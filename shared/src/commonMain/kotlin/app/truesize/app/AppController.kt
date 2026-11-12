@@ -1,5 +1,6 @@
 package app.truesize.app
 
+import app.truesize.i18n.tr
 import app.truesize.calibration.AxisMeasurement
 import app.truesize.calibration.CalibrationMath
 import app.truesize.calibration.CalibrationOutcome
@@ -137,11 +138,12 @@ data class UiState(
         caps != null && !usingSystemDialog -> caps.marginsFor(paper)
         else -> Margins.TYPICAL
     }
-    val printerDisplayName: String get() = if (usingSystemDialog) "the phone's print dialog" else selectedPrinter?.name ?: "your printer"
+    val printerDisplayName: String get() = if (usingSystemDialog) tr("the phone's print dialog") else selectedPrinter?.name ?: tr("your printer")
     val totalSheets: Int get() = pagePlans?.sumOf { it.sheets.size } ?: 0
 }
 
 data class PrefsSnapshot(
+    val language: app.truesize.i18n.AppLanguage = app.truesize.i18n.AppLanguage.SYSTEM,
     val defaultPaper: PaperSize = PaperSize.A4,
     val imperial: Boolean = false,
     val forceSystemDialog: Boolean = false,
@@ -157,7 +159,7 @@ data class PrefsSnapshot(
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppController(private val services: PlatformServices, private val scope: CoroutineScope) {
-    private val prefs = AppPrefs(services.settings)
+    private val prefs = AppPrefs(services.settings).also { app.truesize.i18n.I18n.language = it.language }
     val profiles = ProfileStore(services.settings)
     private val ipp = IppClient(services.httpClient)
     private val direct = DirectPrinter(ipp, services.loader.tempDir)
@@ -195,7 +197,7 @@ class AppController(private val services: PlatformServices, private val scope: C
     private fun imperial() = prefs.imperialUnits ?: services.isImperialLocale
     private fun defaultPaper() = PaperSize.byId(prefs.defaultPaperId ?: "") ?: if (imperial()) PaperSize.LETTER else PaperSize.A4
 
-    private fun snapshotPrefs() = PrefsSnapshot(defaultPaper(), imperial(), prefs.forceSystemDialog, prefs.formatPreference, prefs.highQuality, prefs.borderless, prefs.useMaterialYou)
+    private fun snapshotPrefs() = PrefsSnapshot(prefs.language, defaultPaper(), imperial(), prefs.forceSystemDialog, prefs.formatPreference, prefs.highQuality, prefs.borderless, prefs.useMaterialYou)
 
     // ------------------------------------------------------------------ navigation
 
@@ -247,7 +249,7 @@ class AppController(private val services: PlatformServices, private val scope: C
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                showError("Something went wrong", friendly(e))
+                showError(tr("Something went wrong"), friendly(e))
             } finally {
                 _state.update { it.copy(busy = null) }
             }
@@ -255,11 +257,13 @@ class AppController(private val services: PlatformServices, private val scope: C
     }
 
     private fun friendly(e: Throwable): String {
-        val msg = e.message ?: e::class.simpleName ?: "Unknown problem"
+        if (e is app.truesize.pdf.PdfParseException) return tr("This PDF looks damaged and couldn't be read.")
+        if (e is app.truesize.ipp.IppFormatException) return tr("The printer sent an answer we couldn't read.")
+        val msg = e.message ?: e::class.simpleName ?: tr("Unknown problem")
         return when {
-            msg.contains("timeout", true) || msg.contains("timed out", true) -> "The printer took too long to answer. Is it switched on and on the same Wi-Fi as this phone?"
+            msg.contains("timeout", true) || msg.contains("timed out", true) -> tr("The printer took too long to answer. Is it switched on and on the same Wi-Fi as this phone?")
             msg.contains("connect", true) || msg.contains("refused", true) || msg.contains("unreachable", true) ->
-                "We couldn't reach the printer. Is it switched on and on the same Wi-Fi as this phone?"
+                tr("We couldn't reach the printer. Is it switched on and on the same Wi-Fi as this phone?")
             else -> msg
         }
     }
@@ -288,6 +292,14 @@ class AppController(private val services: PlatformServices, private val scope: C
 
     fun openSettings() = go(Step.SETTINGS)
 
+    fun setLanguage(language: app.truesize.i18n.AppLanguage) {
+        prefs.language = language
+        app.truesize.i18n.I18n.language = language
+        // Previews and plans contain printed text: rebuild them in the new language.
+        _state.update { it.copy(pagePlans = null) }
+        refreshPrefs()
+    }
+
     fun finishOnboarding() {
         prefs.onboardingDone = true
         history.clear()
@@ -310,7 +322,7 @@ class AppController(private val services: PlatformServices, private val scope: C
     // ------------------------------------------------------------------ document
 
     fun openDocument(ref: DocumentRef) {
-        launchBusy(Busy("Opening your pattern…", ref.name)) {
+        launchBusy(Busy(tr("Opening your pattern…"), ref.name)) {
             val bytes = services.loader.readBytes(ref)
             val isPdf = ref.mimeType == "application/pdf" || ref.name.endsWith(".pdf", true) ||
                 (bytes.size > 4 && bytes.decodeToString(0, 4) == "%PDF")
@@ -329,7 +341,7 @@ class AppController(private val services: PlatformServices, private val scope: C
                 return@launchBusy
             }
             val source = withContext(renderDispatcher) { services.loader.openPdf(bytes) }
-            if (source.pageCount == 0) throw IllegalStateException("This PDF has no pages.")
+            if (source.pageCount == 0) throw IllegalStateException(tr("This PDF has no pages."))
             val layers = withContext(Dispatchers.Default) { runCatching { OptionalContent.listLayers(bytes) }.getOrDefault(emptyList()) }
             val sizes = (0 until source.pageCount).map { source.pageSize(it) }
             _state.update {
@@ -364,8 +376,8 @@ class AppController(private val services: PlatformServices, private val scope: C
     fun confirmImageSize() {
         val s = _state.value
         val doc = s.doc ?: return
-        val widthMm = imageWidthMm() ?: return showError("Check the size", "Please enter how wide the picture should be, or its DPI.")
-        launchBusy(Busy("Preparing your picture…")) {
+        val widthMm = imageWidthMm() ?: return showError(tr("Check the size"), tr("Please enter how wide the picture should be, or its DPI."))
+        launchBusy(Busy(tr("Preparing your picture…"))) {
             val source = withContext(renderDispatcher) { services.loader.openImage(doc.bytes, widthMm) }
             _state.update { it.copy(source = source, pageSizes = listOf(source.pageSize(0))) }
             go(Step.PRINTER)
@@ -385,8 +397,8 @@ class AppController(private val services: PlatformServices, private val scope: C
     fun confirmLayers() {
         val s = _state.value
         val doc = s.doc ?: return
-        if (s.selectedLayers.isEmpty()) return showError("Pick at least one", "Choose the sizes (layers) you want to print.")
-        launchBusy(Busy("Hiding the sizes you don't need…")) {
+        if (s.selectedLayers.isEmpty()) return showError(tr("Pick at least one"), tr("Choose the sizes (layers) you want to print."))
+        launchBusy(Busy(tr("Hiding the sizes you don't need…"))) {
             val allDefault = doc.layers.all { (it.ref in s.selectedLayers) == it.defaultOn }
             val source = if (allDefault) doc.source!! else {
                 val rewritten = withContext(Dispatchers.Default) { OptionalContent.withVisibleLayers(doc.bytes, s.selectedLayers) }
@@ -417,7 +429,7 @@ class AppController(private val services: PlatformServices, private val scope: C
     fun addManualPrinter(address: String, onDone: (Boolean) -> Unit = {}) {
         val raw = address.trim().removePrefix("http://").removePrefix("ipp://").removePrefix("ipps://").trimEnd('/')
         if (raw.isEmpty()) return
-        launchBusy(Busy("Looking for a printer at $raw…", cancellable = true)) {
+        launchBusy(Busy(tr("Looking for a printer at {0}…", raw), cancellable = true)) {
             val hostPort = raw.substringBefore('/')
             val explicitPath = raw.substringAfter('/', "").takeIf { it.isNotEmpty() }
             val host = if (hostPort.count { it == ':' } == 1) hostPort.substringBefore(':') else hostPort
@@ -431,7 +443,7 @@ class AppController(private val services: PlatformServices, private val scope: C
             }
             if (found == null) {
                 onDone(false)
-                showError("No printer found", "We couldn't find a printer at $raw. Check the address on the printer's network settings page, and that the phone is on the same Wi-Fi.")
+                showError(tr("No printer found"), tr("We couldn't find a printer at {0}. Check the address on the printer's network settings page, and that the phone is on the same Wi-Fi.", raw))
                 return@launchBusy
             }
             val (path, caps) = found
@@ -456,26 +468,26 @@ class AppController(private val services: PlatformServices, private val scope: C
     /** Connects to the chosen printer, reads what it can do, and loads its calibration for this paper. */
     fun continueFromPrinter() {
         val s = _state.value
-        val id = s.selectedPrinterId ?: return showError("Choose a printer", "Tap your printer in the list, or choose the phone's print dialog.")
+        val id = s.selectedPrinterId ?: return showError(tr("Choose a printer"), tr("Tap your printer in the list, or choose the phone's print dialog."))
         prefs.lastPrinterId = id
         if (s.usingSystemDialog) {
-            if (services.systemPrint == null) return showError("Not available", "This device has no print dialog.")
+            if (services.systemPrint == null) return showError(tr("Not available"), tr("This device has no print dialog."))
             val profile = profiles.applicable(SYSTEM_PRINTER_ID, s.paper.id, Backend.SYSTEM, false)
             _state.update { it.copy(profile = profile, caps = null, directPlan = null) }
             enterTestPrint()
             return
         }
         val printer = s.selectedPrinter ?: return
-        launchBusy(Busy("Talking to ${printer.name}…", cancellable = true)) {
+        launchBusy(Busy(tr("Talking to {0}…", printer.name), cancellable = true)) {
             val caps = withTimeout(20_000) { ipp.getPrinterAttributes(printer.uri) }
             val paper = if (!s.paperChosenByUser) caps.defaultPaper()?.takeIf { it in PaperSize.HOME } ?: s.paper else s.paper
             val plan = direct.planFor(caps, paper, directSettings())
             if (plan == null) {
                 _state.update { it.copy(caps = caps) }
                 showError(
-                    "Let's use the phone's print dialog",
-                    "${printer.name} can't receive pages directly from us. You can still print through the phone's print dialog, and we'll correct the size after a test print.",
-                    "Use print dialog",
+                    tr("Let's use the phone's print dialog"),
+                    tr("{0} can't receive pages directly from us. You can still print through the phone's print dialog, and we'll correct the size after a test print.", printer.name),
+                    tr("Use print dialog"),
                 ) { selectPrinter(SYSTEM_PRINTER_ID); continueFromPrinter() }
                 return@launchBusy
             }
@@ -510,14 +522,14 @@ class AppController(private val services: PlatformServices, private val scope: C
     fun printTestPage() {
         val s = _state.value
         val source = s.source
-        launchBusy(Busy("Printing your test page…", cancellable = true)) {
-            val result = runPrint(jobName = "TrueSize test page", s.source) { paper, correction -> testSheets(_state.value, paper, correction) }
+        launchBusy(Busy(tr("Printing your test page…"), cancellable = true)) {
+            val result = runPrint(jobName = tr("TrueSize test page"), s.source) { paper, correction -> testSheets(_state.value, paper, correction) }
             if (result != null) {
                 val (paper, correction) = result
                 val targets = PrintPlanner.calibrationTargets(s.imperial)
                 val testCtx = TestContext(
                     printerId = if (s.usingSystemDialog) SYSTEM_PRINTER_ID else s.selectedPrinterId ?: "",
-                    printerName = if (s.usingSystemDialog) "Phone's print dialog" else s.printerDisplayName,
+                    printerName = if (s.usingSystemDialog) tr("Phone's print dialog") else s.printerDisplayName,
                     paper = paper, backend = s.backend, borderless = s.directPlan?.borderless ?: false,
                     correction = correction, calibrationSheet = s.useCalibrationSheet || source == null,
                 )
@@ -540,8 +552,8 @@ class AppController(private val services: PlatformServices, private val scope: C
         val s = _state.value
         val src = source ?: app.truesize.render.EmptyDocument
         if (s.usingSystemDialog) {
-            val sys = services.systemPrint ?: throw IllegalStateException("No print dialog on this device")
-            _state.update { it.copy(busy = Busy("Opening the print dialog…", "Choose your printer and paper, then tap Print.")) }
+            val sys = services.systemPrint ?: throw IllegalStateException(tr("No print dialog on this device"))
+            _state.update { it.copy(busy = Busy(tr("Opening the print dialog…"), tr("Choose your printer and paper, then tap Print."))) }
             var usedCorrection = Correction.NONE
             val result = sys.print(jobName, src) { paper ->
                 val corr = profiles.applicable(SYSTEM_PRINTER_ID, paper.id, Backend.SYSTEM, false)?.correction ?: Correction.NONE
@@ -558,27 +570,27 @@ class AppController(private val services: PlatformServices, private val scope: C
                 is SystemPrintResult.Failed -> throw IllegalStateException(result.message)
             }
         }
-        val printer = s.selectedPrinter ?: throw IllegalStateException("No printer chosen")
+        val printer = s.selectedPrinter ?: throw IllegalStateException(tr("No printer chosen"))
         val caps = s.caps ?: withTimeout(20_000) { ipp.getPrinterAttributes(printer.uri) }
-        val plan = s.directPlan ?: direct.planFor(caps, s.paper, directSettings()) ?: throw IllegalStateException("This printer can't receive pages directly.")
+        val plan = s.directPlan ?: direct.planFor(caps, s.paper, directSettings()) ?: throw IllegalStateException(tr("This printer can't receive pages directly."))
         val correction = s.correction
         val list = withContext(renderDispatcher) {
-            _state.update { it.copy(busy = it.busy?.copy(detail = "Getting the pages ready…")) }
+            _state.update { it.copy(busy = it.busy?.copy(detail = tr("Getting the pages ready…"))) }
             sheets(s.paper, correction)
         }
-        if (list.isEmpty()) throw IllegalStateException("Nothing to print: all pages are empty.")
+        if (list.isEmpty()) throw IllegalStateException(tr("Nothing to print: all pages are empty."))
         val path = withContext(renderDispatcher) {
             direct.renderDocument(list, src, plan, s.paper, caps.mediaKeywordFor(s.paper)) { p ->
                 if (p is PrintProgress.Preparing) {
-                    _state.update { it.copy(busy = it.busy?.copy(detail = "Preparing sheet ${p.sheet} of ${p.total}…", progress = (p.sheet - 1f) / p.total)) }
+                    _state.update { it.copy(busy = it.busy?.copy(detail = tr("Preparing sheet {0} of {1}…", p.sheet, p.total), progress = (p.sheet - 1f) / p.total)) }
                 }
             }
         }
         try {
-            _state.update { it.copy(busy = it.busy?.copy(detail = "Sending to ${printer.name}…", progress = null)) }
+            _state.update { it.copy(busy = it.busy?.copy(detail = tr("Sending to {0}…", printer.name), progress = null)) }
             val report = direct.send(printer.uri, caps, plan, s.paper, path, jobName) { p ->
                 when (p) {
-                    PrintProgress.Printing -> _state.update { it.copy(busy = it.busy?.copy(detail = "Your printer is printing…")) }
+                    PrintProgress.Printing -> _state.update { it.copy(busy = it.busy?.copy(detail = tr("Your printer is printing…"))) }
                     else -> {}
                 }
             }
@@ -630,8 +642,8 @@ class AppController(private val services: PlatformServices, private val scope: C
         val expected = m.expectedMm
         val w = m.widthMm
         val h = if (m.heightSameAsWidth) null else m.heightMm
-        if (expected == null || expected <= 0) return _state.update { it.copy(measure = m.copy(error = "First choose what the square should measure.")) }
-        if (w == null) return _state.update { it.copy(measure = m.copy(error = "Set what you measured across.")) }
+        if (expected == null || expected <= 0) return _state.update { it.copy(measure = m.copy(error = tr("First choose what the square should measure."))) }
+        if (w == null) return _state.update { it.copy(measure = m.copy(error = tr("Set what you measured across."))) }
         val outcome = CalibrationMath.evaluate(AxisMeasurement(expected, w), h?.let { AxisMeasurement(expected, it) }, t.correction)
         when (outcome) {
             is CalibrationOutcome.Invalid -> _state.update { it.copy(measure = m.copy(error = outcome.reason)) }
@@ -655,14 +667,14 @@ class AppController(private val services: PlatformServices, private val scope: C
         } else if (choice != t.paper) {
             selectPaper(choice)
             showError(
-                "Let's print again on ${choice.displayName}",
-                "The test was set up for ${t.paper.displayName}. We've switched to ${choice.displayName}. Print the test page again and measure once more.",
-                "Print test again",
+                tr("Let's print again on {0}", choice.displayName),
+                tr("The test was set up for {0}. We've switched to {1}. Print the test page again and measure once more.", t.paper.displayName, choice.displayName),
+                tr("Print test again"),
             ) { dismissMessage(); if (_state.value.usingSystemDialog) enterTestPrint() else continueFromPrinter() }
         } else {
             showError(
-                "Let's measure again",
-                "The paper matches, so the difference is unusually big. Please check you measured the test square (not the whole page) and that the units are right, then try again.",
+                tr("Let's measure again"),
+                tr("The paper matches, so the difference is unusually big. Please check you measured the test square (not the whole page) and that the units are right, then try again."),
             )
         }
     }
@@ -741,9 +753,9 @@ class AppController(private val services: PlatformServices, private val scope: C
     fun printAll() {
         val s = _state.value
         val source = s.source ?: return
-        val pages = parsePages(s.pageSelection, source.pageCount) ?: return showError("Check the pages", "Type pages like 1-3, 5 — or leave it empty to print everything.")
-        launchBusy(Busy("Printing your pattern…", cancellable = true)) {
-            val result = runPrint(s.doc?.name ?: "Pattern", source) { paper, correction ->
+        val pages = parsePages(s.pageSelection, source.pageCount) ?: return showError(tr("Check the pages"), tr("Type pages like 1-3, 5 — or leave it empty to print everything."))
+        launchBusy(Busy(tr("Printing your pattern…"), cancellable = true)) {
+            val result = runPrint(s.doc?.name ?: tr("Pattern"), source) { paper, correction ->
                 PrintPlanner.planDocument(source, pages, PrintOptions(paper, if (paper == s.paper) s.margins else Margins.TYPICAL, correction)).flatMap { it.sheets }
             }
             if (result != null) {
@@ -797,8 +809,8 @@ class AppController(private val services: PlatformServices, private val scope: C
 
     /** Fetches fresh printer details for the Advanced screen. */
     fun loadPrinterDetails() {
-        val printer = _state.value.selectedPrinter ?: return showError("No printer chosen", "Choose a printer first.")
-        launchBusy(Busy("Asking ${printer.name} for its details…", cancellable = true)) {
+        val printer = _state.value.selectedPrinter ?: return showError(tr("No printer chosen"), tr("Choose a printer first."))
+        launchBusy(Busy(tr("Asking {0} for its details…", printer.name), cancellable = true)) {
             val caps = withTimeout(20_000) { ipp.getPrinterAttributes(printer.uri) }
             _state.update { it.copy(caps = caps, directPlan = direct.planFor(caps, it.paper, directSettings())) }
         }

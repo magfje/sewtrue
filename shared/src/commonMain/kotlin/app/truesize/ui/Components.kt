@@ -1,5 +1,6 @@
 package app.truesize.ui
 
+import app.truesize.i18n.tr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,7 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 /** The guided steps, shown as a gentle progress line at the top. */
-enum class FlowStep(val label: String) { PATTERN("Pattern"), PRINTER("Printer"), TEST("Test page"), MEASURE("Measure"), PRINT("Print") }
+enum class FlowStep(val label: String) { PATTERN(tr("Pattern")), PRINTER(tr("Printer")), TEST(tr("Test page")), MEASURE(tr("Measure")), PRINT(tr("Print")) }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,7 +75,7 @@ fun StepScaffold(
                     navigationIcon = {
                         if (onBack != null) {
                             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = tr("Back"))
                             }
                         }
                     },
@@ -120,7 +121,7 @@ fun FlowProgress(current: FlowStep) {
             drawStopIndicator = {},
         )
         Text(
-            "Step ${index + 1} of ${steps.size}: ${current.label}",
+            tr("Step {0} of {1}: {2}", index + 1, steps.size, current.label),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),

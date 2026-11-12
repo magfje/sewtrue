@@ -27,12 +27,14 @@ Features in v1:
 - Preview with the printer's unprintable edges striped.
 - Open with / Share to TrueSize for PDFs and images, light and dark mode, an optional Material You theme, and accessible
   touch targets, labels and dynamic type.
+- **English and Norwegian (bokmål)** everywhere: screens, messages and the text printed on tiles, maps and the test
+  sheet. The language follows the phone or can be chosen in Settings, with decimal commas in Norwegian.
 - A hidden **Advanced** screen with printer details, add-by-IP, a "force print dialog" switch, format and quality
   options, and calibration reset.
 
 ## Install on a phone
 
-Download `TrueSize-v1.1.0.apk` from the GitHub release, open it on the phone and allow
+Download `TrueSize-v1.2.0.apk` from the GitHub release, open it on the phone and allow
 "install unknown apps" for your browser or file manager. Or use adb:
 
 ```bash
@@ -79,6 +81,7 @@ shared/                         Kotlin Multiplatform: everything except platform
     layout/     PrintPlanner (fit / rotate / crop / tile), TilePlanner, calibration sheet, assembly map
     calibration/ X/Y correction maths and plain-language outcome
     units/      cm/mm/inch parsing with fractions
+    i18n/       tr("English text", args) with {0} placeholders + Norwegian dictionary; a test fails on any missing key
     print/      DirectPrinter (IPP raster path), platform service interfaces, profiles and preferences
     app/        AppController: the guided flow as a state machine (StateFlow<UiState>)
     ui/         Compose Multiplatform UI (Material 3): theme, illustrations, screens
@@ -155,7 +158,6 @@ very large or complex real-world pattern PDFs on low-memory phones.
 - The fallback path renders at 200 dpi.
 - Certificates are not checked on `ipps` connections to local printers, because printers use self-signed certificates.
   This client is used only for local printers.
-- The UI is English only.
 
 ## iOS roadmap
 

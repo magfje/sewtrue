@@ -58,3 +58,13 @@ Decisions made for TrueSize v1, why they were made, and what follows from each.
 | Margin labels on tiles are not scaled by the calibration correction | A scale-up would otherwise push them off the paper. Marks that line up with content are still corrected. |
 | A4/Letter mismatch: stay at 100%, centre, warn with the cropped amount | Never scale a pattern silently. |
 | Pages are printed portrait. Landscape pages are rotated 90°, never scaled | Raster media is portrait. Rotation keeps 100%. |
+
+## Languages
+
+| Decision | Reason |
+|---|---|
+| Our own `tr("English text", args)` with `{0}` placeholders and a Norwegian map in shared Kotlin, instead of Android `strings.xml` or Compose resources | It works in the controller, in printed marks and on iOS without resource plumbing. The English source stays readable in the code. |
+| A JVM test scans the sources: every `tr()` key needs a Norwegian entry with matching placeholders, and unused entries fail too | "Everything translated" stays true as the app changes. |
+| Language: phone language by default, overridable in Settings; `localeConfig` lists en and nb for Android's per-app language | Norwegian users with English phones (and the reverse) can choose. |
+| Norwegian numbers use a decimal comma and a non-breaking space before % | Norwegian typography. |
+| The block font gained Æ, Ø and Å | Tile labels and the map are printed in the chosen language. |

@@ -148,6 +148,9 @@ class AppPrefs(private val settings: Settings) {
     var borderless: Boolean
         get() = settings.getBoolean("borderless", true)
         set(v) = settings.putBoolean("borderless", v)
+    var language: app.truesize.i18n.AppLanguage
+        get() = runCatching { app.truesize.i18n.AppLanguage.valueOf(settings.getString("language", "SYSTEM")) }.getOrDefault(app.truesize.i18n.AppLanguage.SYSTEM)
+        set(v) = settings.putString("language", v.name)
     var useMaterialYou: Boolean
         get() = settings.getBoolean("materialYou", false)
         set(v) = settings.putBoolean("materialYou", v)
