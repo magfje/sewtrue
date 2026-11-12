@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A fake AirPrint/IPP Everywhere printer for testing TrueSize without hardware.
+"""A fake AirPrint/IPP Everywhere printer for testing SewTrue without hardware.
 
 Independent of the app's Kotlin code: its own IPP parser and URF/PWG decoder. Every received job is saved as PNG
 (one per page) plus a JSON summary of the job attributes, so you can check the size of the test square:

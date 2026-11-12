@@ -1,6 +1,6 @@
 # Decisions
 
-Decisions made for TrueSize v1, why they were made, and what follows from each.
+Decisions made for SewTrue v1, why they were made, and what follows from each.
 
 ## Platform and stack
 
@@ -12,7 +12,7 @@ Decisions made for TrueSize v1, why they were made, and what follows from each.
 | Illustrations drawn with Canvas/vector code, adaptive vector launcher icon | Crisp at every size, follow light and dark theme, no bitmaps. |
 | Kotlin 2.2.21, AGP 8.13.2, Gradle 8.14.3, compileSdk/targetSdk 36, minSdk 26 | A known-compatible stable set. `pdfiumandroid` 1.0.35 is built with Kotlin 2.2 metadata, while 2.x needs Kotlin 2.3+/2.4. |
 | Extra `jvm()` target in `shared` | `:shared:allTests` runs every common test quickly and hosts the fake-printer end-to-end test. |
-| iOS targets behind `-Ptruesize.enableIos=true` | Kotlin/Native iOS targets can't be built on Linux. `iosMain` actuals exist for the roadmap. |
+| iOS targets behind `-Psewtrue.enableIos=true` | Kotlin/Native iOS targets can't be built on Linux. `iosMain` actuals exist for the roadmap. |
 | Storage: `multiplatform-settings` (SharedPreferences on Android) with JSON profiles | Small data and multiplatform. SQLDelight would be overkill. |
 
 ## Printing

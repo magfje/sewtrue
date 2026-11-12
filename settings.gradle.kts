@@ -1,4 +1,4 @@
-rootProject.name = "TrueSize"
+rootProject.name = "SewTrue"
 
 pluginManagement {
     repositories {

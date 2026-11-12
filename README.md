@@ -1,9 +1,9 @@
-# TrueSize
+# SewTrue
 
 **Print sewing patterns from your phone at exactly 100%.**
 
 Phone print plugins (Mopria, Canon Print Service, …) usually "fit to page" and shrink every page by 3–6%. A test
-square that must be 5 cm comes out at 4.8 cm, and the garment doesn't fit. TrueSize prints straight to the printer
+square that must be 5 cm comes out at 4.8 cm, and the garment doesn't fit. SewTrue prints straight to the printer
 at the exact paper size with scaling turned off. A one-time test print and a ruler confirm (or correct) the result.
 
 The guided flow, in plain language for non-technical people:
@@ -13,7 +13,7 @@ The guided flow, in plain language for non-technical people:
 Features in v1:
 
 - PDF patterns and pictures (pictures need a printed width or DPI, which is read from the file when it's there).
-- **Size layers:** pick only the sizes you want from layered PDFs. TrueSize turns the other PDF layers off in a temporary copy.
+- **Size layers:** pick only the sizes you want from layered PDFs. SewTrue turns the other PDF layers off in a temporary copy.
 - **Direct printing** to Wi-Fi printers found automatically (Bonjour/mDNS), or added by IP address.
 - **Fallback** through Android's own print dialog, with a measured correction applied separately to width and height.
 - **First-run setup:** default paper size and metric/imperial units, which can be changed later in **Settings**.
@@ -25,7 +25,7 @@ Features in v1:
   crosses, dashed tape lines and row/column labels. Empty tiles are skipped, and an assembly map is printed first.
 - **A4 ↔ Letter mismatch:** pages stay at 100%, centred, with a clear warning about the cropped edge.
 - Preview with the printer's unprintable edges striped.
-- Open with / Share to TrueSize for PDFs and images, light and dark mode, an optional Material You theme, and accessible
+- Open with / Share to SewTrue for PDFs and images, light and dark mode, an optional Material You theme, and accessible
   touch targets, labels and dynamic type.
 - **English and Norwegian (bokmål)** everywhere: screens, messages and the text printed on tiles, maps and the test
   sheet. The language follows the phone or can be chosen in Settings, with decimal commas in Norwegian.
@@ -34,7 +34,7 @@ Features in v1:
 
 ## Install on a phone
 
-Download `TrueSize-v1.2.0.apk` from the GitHub release, open it on the phone and allow
+Download `SewTrue-v1.3.0.apk` from the GitHub release, open it on the phone and allow
 "install unknown apps" for your browser or file manager. Or use adb:
 
 ```bash
@@ -72,7 +72,7 @@ printer by address `10.0.2.2:8631`.
 
 ```
 shared/                         Kotlin Multiplatform: everything except platform glue
-  commonMain/app/truesize/
+  commonMain/app/sewtrue/
     ipp/        IPP/1.1 binary codec (RFC 8010), request builders, printer capabilities, Ktor client
     raster/     PackBits line compression, PWG Raster ("RaS2") and Apple Raster/URF ("UNIRAST") writers
     pdf/        minimal PDF object parser (xref tables and streams, object streams, Flate, repair),
@@ -88,7 +88,7 @@ shared/                         Kotlin Multiplatform: everything except platform
   androidMain/  PDFium renderer (io.legere:pdfiumandroid), image source, NsdManager discovery,
                 PrintManager fallback (PrintDocumentAdapter), OkHttp engine, actuals
   jvmMain/      actuals so all common tests run on the JVM
-  iosMain/      actuals for the iOS roadmap (only compiled with -Ptruesize.enableIos=true on a Mac)
+  iosMain/      actuals for the iOS roadmap (only compiled with -Psewtrue.enableIos=true on a Mac)
   commonTest/, jvmTest/   unit tests and the fake-printer end-to-end test
 androidApp/     Activity, ViewModel host, manifest (share/open intents), adaptive icon
 tools/          sample PDF generator, independent fake IPP printer
@@ -100,7 +100,7 @@ docs/DECISIONS.md
 1. **Discovery.** NsdManager browses `_ipp._tcp` and `_ipps._tcp` and resolves each service. The TXT record gives
    `rp` (resource path, usually `ipp/print`), `ty` (model) and `UUID`. The printer URI becomes `ipp://host:631/ipp/print`.
    Add-by-IP tries `ipp/print`, `ipp/printer`, `ipp` and `printers/printer`.
-2. **Get-Printer-Attributes.** TrueSize reads `document-format-supported`, `media-supported`, `media-ready`,
+2. **Get-Printer-Attributes.** SewTrue reads `document-format-supported`, `media-supported`, `media-ready`,
    `media-col-database` (sizes plus margins, which also tells us about borderless), `print-scaling-supported`,
    `printer-resolution-supported`, `pwg-raster-document-resolution-supported`, `pwg-raster-document-type-supported`,
    `urf-supported`, `printer-make-and-model`, `operations-supported` and the printer state.
@@ -122,7 +122,7 @@ docs/DECISIONS.md
 ### Size layers
 
 Layers are listed from `/OCProperties /OCGs`, with names and default visibility, in `/Order` order. To print chosen
-sizes only, TrueSize appends an **incremental update** to a copy of the PDF. It adds a new revision of the object that
+sizes only, SewTrue appends an **incremental update** to a copy of the PDF. It adds a new revision of the object that
 holds the default configuration `/D`, with `/BaseState /ON`, `/ON [chosen]`, `/OFF [others]`, and with `/AS`
 (auto-state by usage) and `/RBGroups` removed. A new xref section (classic table or xref stream, matching the file)
 points back with `/Prev`. The original bytes are untouched, fonts and images aren't rewritten, and because objects keep
@@ -164,8 +164,8 @@ very large or complex real-world pattern PDFs on low-memory phones.
 The shared module is ready for iOS: all logic and UI live in `commonMain`, and `iosMain` already has actuals for zlib,
 dates, colours and images. Still to do:
 
-1. Enable the targets on a Mac with `-Ptruesize.enableIos=true` and add an Xcode app that hosts
-   `ComposeUIViewController { TrueSizeApp(...) }`.
+1. Enable the targets on a Mac with `-Psewtrue.enableIos=true` and add an Xcode app that hosts
+   `ComposeUIViewController { SewTrueApp(...) }`.
 2. Discovery: `NSNetServiceBrowser`/`Network.framework` browsing `_ipp._tcp` with TXT records (needs
    `NSLocalNetworkUsageDescription` and `NSBonjourServices`).
 3. PDF rendering: PDFium for iOS (bblanchon/pdfium-binaries xcframework + cinterop) to keep the same layer behaviour,

@@ -6,7 +6,7 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
 }
 
-val enableIos = providers.gradleProperty("truesize.enableIos").map { it.toBoolean() }.getOrElse(false)
+val enableIos = providers.gradleProperty("sewtrue.enableIos").map { it.toBoolean() }.getOrElse(false)
 
 kotlin {
     androidTarget {
@@ -63,7 +63,7 @@ kotlin {
 }
 
 android {
-    namespace = "app.truesize.shared"
+    namespace = "app.sewtrue.shared"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
     defaultConfig {
         minSdk = libs.versions.android.minSdk.get().toInt()
