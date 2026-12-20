@@ -65,6 +65,21 @@ interface SystemPrintService {
     suspend fun print(jobName: String, source: DocumentSource, plan: suspend (PaperSize) -> List<SheetPlan>): SystemPrintResult
 }
 
+/**
+ * Keeps the phone from pausing the app while a print job is being sent. Printers take in a job only as fast as
+ * they print, so sending can take many minutes; if the phone sleeps or freezes the app meanwhile, the connection
+ * drops and the printer abandons the job halfway.
+ */
+interface KeepAwake {
+    fun start(title: String, text: String)
+    fun stop()
+
+    object None : KeepAwake {
+        override fun start(title: String, text: String) {}
+        override fun stop() {}
+    }
+}
+
 /** Everything the shared app needs from the platform. */
 class PlatformServices(
     val loader: DocumentLoader,
@@ -73,6 +88,7 @@ class PlatformServices(
     val systemPrint: SystemPrintService?,
     val settings: Settings,
     val isImperialLocale: Boolean,
+    val keepAwake: KeepAwake = KeepAwake.None,
 )
 
 enum class Backend { DIRECT, SYSTEM }

@@ -205,6 +205,8 @@ def main():
     ap.add_argument("--name", default="Canon PIXMA TS5350 (fake)")
     ap.add_argument("--no-urf", action="store_true")
     ap.add_argument("--no-pwg", action="store_true")
+    ap.add_argument("--rate", type=float, default=0, help="take in print jobs at most this many KB/s, like a slow inkjet")
+    ap.add_argument("--stall", type=float, default=0, help="stop reading a print job for this many seconds halfway through")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     jobs = {"n": 0}
@@ -240,6 +242,29 @@ def main():
         def log_message(self, fmt, *a):
             pass
 
+        def read_slowly(self, total):
+            """Reads like a printer that prints while it receives. Small requests are read at once."""
+            if total < 4 * 1024:
+                return self.rfile.read(total)
+            body, stalled, start = bytearray(), False, time.time()
+            while len(body) < total:
+                if args.stall and not stalled and len(body) >= total // 2:
+                    print(f"{time.strftime('%H:%M:%S')} stalling {args.stall:.0f} s (paper feed / drying)", flush=True)
+                    time.sleep(args.stall); stalled = True
+                try:
+                    chunk = self.rfile.read(min(4 * 1024, total - len(body)))
+                except OSError:
+                    chunk = b""
+                if not chunk:
+                    print(f"{time.strftime('%H:%M:%S')} CONNECTION DROPPED after {len(body)} of {total} bytes: job abandoned", flush=True)
+                    return None
+                body += chunk
+                if args.rate:
+                    ahead = len(body) / (args.rate * 1024) - (time.time() - start)
+                    if ahead > 0:
+                        time.sleep(ahead)
+            return bytes(body)
+
         def do_POST(self):
             if self.headers.get("Transfer-Encoding", "").lower() == "chunked":
                 body = b""
@@ -248,6 +273,10 @@ def main():
                     if size == 0:
                         self.rfile.readline(); break
                     body += self.rfile.read(size); self.rfile.readline()
+            elif args.rate or args.stall:
+                body = self.read_slowly(int(self.headers["Content-Length"]))
+                if body is None:
+                    return
             else:
                 body = self.rfile.read(int(self.headers["Content-Length"]))
             req, doc = parse_ipp(body)

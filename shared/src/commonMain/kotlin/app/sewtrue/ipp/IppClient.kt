@@ -2,6 +2,8 @@ package app.sewtrue.ipp
 
 import app.sewtrue.i18n.tr
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpTimeoutConfig
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsBytes
@@ -46,7 +48,18 @@ class IppClient(private val http: HttpClient) {
                 }
             }
         }
-        val response = http.post(url) { setBody(body) }
+        val response = http.post(url) {
+            setBody(body)
+            if (documentFile != null) {
+                // The printer reads the job only as fast as it prints, and may pause for minutes (drying, paper
+                // feed, an empty tray). Dropping the connection then makes it abandon the job mid-page, so only
+                // give up after a long silence, and never because the whole job takes long.
+                timeout {
+                    socketTimeoutMillis = JOB_SILENCE_TIMEOUT_MS
+                    requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+                }
+            }
+        }
         if (response.status != HttpStatusCode.OK) {
             throw IppException(tr("The printer gave an unexpected answer (HTTP {0}).", response.status.value))
         }
@@ -72,6 +85,9 @@ class IppClient(private val http: HttpClient) {
     }
 
     companion object {
+        /** How long a job upload may stall (no bytes taken by the printer) before we give up. */
+        const val JOB_SILENCE_TIMEOUT_MS = 30 * 60_000L
+
         fun httpUrl(printerUri: String): String = when {
             printerUri.startsWith("ipps://") -> "https://" + printerUri.removePrefix("ipps://").let(::defaultPort)
             printerUri.startsWith("ipp://") -> "http://" + printerUri.removePrefix("ipp://").let(::defaultPort)

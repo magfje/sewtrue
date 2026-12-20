@@ -13,7 +13,14 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import android.view.WindowManager
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import app.sewtrue.android.AndroidPlatform
@@ -25,7 +32,7 @@ import java.lang.ref.WeakReference
 /** Keeps the controller alive across rotation. */
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     var activityRef: WeakReference<Activity> = WeakReference(null)
-    private val services = AndroidPlatform.create(app) { activityRef.get() }
+    private val services = AndroidPlatform.create(app, AndroidKeepAwake(app)) { activityRef.get() }
     val controller = AppController(services, viewModelScope)
 
     override fun onCleared() {
@@ -56,6 +63,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
         })
+
+        // Keep the screen on while something is in progress (above all while a job is being sent).
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                vm.controller.state.map { it.busy != null }.distinctUntilChanged().collect { busy ->
+                    if (busy) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
+            }
+        }
 
         setContent {
             SewTrueApp(vm.controller, onPickFile = { pickFile.launch(arrayOf("application/pdf", "image/*")) })

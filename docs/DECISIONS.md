@@ -68,3 +68,15 @@ Decisions made for SewTrue v1, why they were made, and what follows from each.
 | Language: phone language by default, overridable in Settings; `localeConfig` lists en and nb for Android's per-app language | Norwegian users with English phones (and the reverse) can choose. |
 | Norwegian numbers use a decimal comma and a non-breaking space before % | Norwegian typography. |
 | The block font gained Æ, Ø and Å | Tile labels and the map are printed in the chosen language. |
+
+## Long print jobs (1.3.1)
+
+A printer takes in a job only as fast as it prints, and can pause for minutes (drying, paper feed, an empty tray). If the
+connection drops in the meantime, the printer abandons the job halfway. So:
+
+- Print-Job uploads have no total time limit and give up only after 30 minutes without the printer taking any data.
+  Other requests keep short timeouts, so an unreachable printer is still reported quickly.
+- While a job is being prepared and sent, a small foreground service ("Printing your pattern…" notification) holds a
+  wake lock and a Wi-Fi lock, so locking the screen or switching apps doesn't freeze the app. The screen also stays on
+  while the app is busy.
+- A connection lost mid-job gets its own message instead of "couldn't reach the printer".

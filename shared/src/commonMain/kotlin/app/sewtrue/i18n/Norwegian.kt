@@ -299,6 +299,10 @@ object Norwegian {
         "Unknown problem" to "Ukjent problem",
         "The printer took too long to answer. Is it switched on and on the same Wi-Fi as this phone?" to
             "Skriveren brukte for lang tid på å svare. Er den slått på og på det samme Wi-Fi-nettet som telefonen?",
+        "The connection to the printer was lost while sending the pages. Keep SewTrue open until the printer has finished, then try again." to
+            "Forbindelsen til skriveren ble brutt mens sidene ble sendt. Hold SewTrue åpen til skriveren er ferdig, og prøv igjen.",
+        "Keep the printer switched on until all pages are out." to
+            "La skriveren stå på til alle sidene har kommet ut.",
         "We couldn't reach the printer. Is it switched on and on the same Wi-Fi as this phone?" to
             "Vi fikk ikke kontakt med skriveren. Er den slått på og på det samme Wi-Fi-nettet som telefonen?",
         "This PDF looks damaged and couldn't be read." to "Denne PDF-en ser ut til å være skadet og kunne ikke leses.",

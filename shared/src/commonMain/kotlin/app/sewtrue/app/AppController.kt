@@ -262,6 +262,8 @@ class AppController(private val services: PlatformServices, private val scope: C
         val msg = e.message ?: e::class.simpleName ?: tr("Unknown problem")
         return when {
             msg.contains("timeout", true) || msg.contains("timed out", true) -> tr("The printer took too long to answer. Is it switched on and on the same Wi-Fi as this phone?")
+            listOf("reset", "abort", "broken pipe", "end of stream", "closed").any { msg.contains(it, true) } ->
+                tr("The connection to the printer was lost while sending the pages. Keep SewTrue open until the printer has finished, then try again.")
             msg.contains("connect", true) || msg.contains("refused", true) || msg.contains("unreachable", true) ->
                 tr("We couldn't reach the printer. Is it switched on and on the same Wi-Fi as this phone?")
             else -> msg
@@ -574,6 +576,18 @@ class AppController(private val services: PlatformServices, private val scope: C
         val caps = s.caps ?: withTimeout(20_000) { ipp.getPrinterAttributes(printer.uri) }
         val plan = s.directPlan ?: direct.planFor(caps, s.paper, directSettings()) ?: throw IllegalStateException(tr("This printer can't receive pages directly."))
         val correction = s.correction
+        services.keepAwake.start(_state.value.busy?.title ?: tr("Printing your pattern…"), tr("Keep the printer switched on until all pages are out."))
+        try {
+            return runDirect(s, src, printer, caps, plan, correction, jobName, sheets)
+        } finally {
+            services.keepAwake.stop()
+        }
+    }
+
+    private suspend fun runDirect(
+        s: UiState, src: DocumentSource, printer: app.sewtrue.print.PrinterInfo, caps: app.sewtrue.ipp.PrinterCapabilities,
+        plan: DirectPlan, correction: Correction, jobName: String, sheets: suspend (PaperSize, Correction) -> List<SheetPlan>,
+    ): Pair<PaperSize, Correction> {
         val list = withContext(renderDispatcher) {
             _state.update { it.copy(busy = it.busy?.copy(detail = tr("Getting the pages ready…"))) }
             sheets(s.paper, correction)

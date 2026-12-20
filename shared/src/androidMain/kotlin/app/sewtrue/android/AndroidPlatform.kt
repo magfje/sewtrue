@@ -3,6 +3,7 @@ package app.sewtrue.android
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
+import app.sewtrue.print.KeepAwake
 import app.sewtrue.print.PlatformServices
 import com.russhwolf.settings.SharedPreferencesSettings
 import io.ktor.client.HttpClient
@@ -18,7 +19,7 @@ import javax.net.ssl.X509TrustManager
 import okhttp3.OkHttpClient
 
 object AndroidPlatform {
-    fun create(context: Context, activity: () -> Activity?): PlatformServices {
+    fun create(context: Context, keepAwake: KeepAwake = KeepAwake.None, activity: () -> Activity?): PlatformServices {
         val app = context.applicationContext
         return PlatformServices(
             loader = AndroidDocumentLoader(app),
@@ -27,6 +28,7 @@ object AndroidPlatform {
             systemPrint = AndroidSystemPrint(activity),
             settings = SharedPreferencesSettings(app.getSharedPreferences("sewtrue", Context.MODE_PRIVATE)),
             isImperialLocale = Locale.getDefault().country in setOf("US", "LR", "MM", "CA"),
+            keepAwake = keepAwake,
         )
     }
 

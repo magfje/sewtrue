@@ -34,7 +34,7 @@ Features in v1:
 
 ## Install on a phone
 
-Download `SewTrue-v1.3.0.apk` from the GitHub release, open it on the phone and allow
+Download `SewTrue-v1.3.1.apk` from the GitHub release, open it on the phone and allow
 "install unknown apps" for your browser or file manager. Or use adb:
 
 ```bash
@@ -66,7 +66,8 @@ python3 tools/fake_ipp_printer.py --port 8631 --out jobs
 
 `fake_ipp_printer.py` is an independent fake AirPrint/IPP Everywhere printer. It has its own IPP parser and
 URF/PWG decoder, saves every page as a PNG, and prints the measured ink box in mm. In the Android emulator, add the
-printer by address `10.0.2.2:8631`.
+printer by address `10.0.2.2:8631`. Add `--rate 50` (KB/s) and/or `--stall 150` (seconds) to make it take in jobs like a
+slow inkjet, to check that long jobs survive a locked screen or a printer that pauses mid-page.
 
 ## Architecture
 
