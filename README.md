@@ -184,12 +184,3 @@ Issues and pull requests are welcome. Before sending code, please run `./gradlew
   language is a dictionary in `shared/src/commonMain/kotlin/app/sewtrue/i18n/` (see `Norwegian.kt`). A test fails if any
   text is missing a translation.
 - Design decisions and their reasons are recorded in [docs/DECISIONS.md](docs/DECISIONS.md).
-
-## License
-
-SewTrue is released under the [MIT License](LICENSE).
-
-It uses [PDFium](https://pdfium.googlesource.com/pdfium/) (BSD-3-Clause) through
-[pdfiumandroid](https://github.com/johngray1965/PdfiumAndroidKt) (Apache-2.0), plus Kotlin, Ktor, Compose Multiplatform,
-kotlinx and AndroidX libraries (Apache-2.0) and multiplatform-settings (Apache-2.0). MuPDF was deliberately avoided
-because of its AGPL licence.
