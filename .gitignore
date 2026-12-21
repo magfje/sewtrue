@@ -9,3 +9,7 @@ local.properties
 captures/
 *.apk
 !docs/**
+__pycache__/
+fake-printer-jobs/
+jobs/
+samples/
